@@ -17,3 +17,7 @@ __pycache__/
 # OS / editors
 .DS_Store
 Thumbs.db
+
+# Snowflake CLI output
+output/
+bundle/
