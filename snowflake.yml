@@ -1,15 +1,18 @@
+# Snowflake CLI v2 / Streamlit in Snowflake Container Runtime 部署清单。
 definition_version: 2
 entities:
   test_data_lab:
     type: streamlit
-    main_file: streamlit_app.py
+    main_file: streamlit_app.py # 薄入口；不改
     title: "Test Data Lab"
     query_warehouse: "COMPUTE_WH"
     compute_pool: "SYSTEM_COMPUTE_POOL_CPU"
     artifacts:
-      - pyproject.toml
+      # artifacts：snow streamlit deploy 上传的源码/资源清单；只管打包，不管合规；不是权限开关。
+      # 必须带齐 app.py/settings.py/test_data_lab/，否则 SiS import 失败；不上传 secrets/.venv/output。
+      - pyproject.toml # SiS 容器装 pip 依赖；requires-python ~=3.11.0
       - streamlit_app.py
-      - app.py
+      - app.py # app wiring
       - settings.py
-      - .streamlit/config.toml
-      - test_data_lab/
+      - .streamlit/config.toml # 主题 + snowflake.sleep；不含 secret
+      - test_data_lab/ # source/transform/view/model/caching/errors 包

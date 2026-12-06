@@ -1,27 +1,30 @@
-"""Typed errors for source → transform → view."""
+"""类型化错误：source/transform/view 分层错误。
+
+app 统一呈现；transform 纯函数可返回 model.error / render_error，也可抛类型化异常。
+"""
 
 from __future__ import annotations
 
 
 class AppError(Exception):
-    """Base error."""
+    """应用错误基类。"""
 
 
 class SourceError(AppError):
-    """Cannot read source bytes/assets."""
+    """source：读不到本地文件/Stage/资产，或权限/Stage 不存在。"""
 
 
-# Backwards-compatible alias used in plan/docs.
+# 文档/计划里有时叫 ConnectionError；本项目 source 层主名 SourceError。
 ConnectionError = SourceError
 
 
 class ParseError(AppError):
-    """Cannot parse bytes into a model."""
+    """transform：字节无法解析为目标 model。"""
 
 
 class RenderError(AppError):
-    """Cannot render a view; app may degrade."""
+    """view/render 辅助：展示或渲染失败。"""
 
 
 class RenderDegraded(RenderError):
-    """Rendering partly failed but app can fall back."""
+    """渲染部分失败，但 app 可降级（例如 PDF 用 st.pdf/iframe/仅文本）。"""

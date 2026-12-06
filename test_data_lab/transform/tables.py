@@ -1,4 +1,4 @@
-"""Shared sectioned table parsing for CSV + Excel."""
+"""CSV + Excel 共用分节表格解析。"""
 
 from __future__ import annotations
 
@@ -7,10 +7,19 @@ from ..model import Section, Table
 
 
 def _first_non_empty(cells: list[str]) -> str:
+    """取第一个非空单元格。"""
     return next((cell.strip() for cell in cells if cell and cell.strip()), "")
 
 
 def parse_sectioned_rows(rows: list[list[str]]) -> Table:
+    """解析分节表格。
+
+    - 找第一个 `No. / name` 表头行；
+    - 跳过空行；
+    - 「写真」「グラフ」分节标记不当数据行；
+    - `csv.reader` 上游已处理字段内逗号；
+    - 行字段数对齐 headers。
+    """
     header_index: int | None = None
     start_col = 0
 

@@ -1,4 +1,4 @@
-"""Local directory source."""
+"""本地目录 source。"""
 
 from __future__ import annotations
 
@@ -9,12 +9,13 @@ from ..model import RawFile, SourceInfo
 
 
 class LocalDirSource:
-    """Read test_data files from a local directory (usually project data/)."""
+    """读取本地 data/；本地模式；不需要 Snowflake。"""
 
     def __init__(self, root: str | Path) -> None:
         self.root = Path(root).resolve()
 
     def read_bytes(self, name: str) -> bytes:
+        """读取 root/name；失败抛 SourceError。"""
         path = (self.root / name).resolve()
         try:
             return path.read_bytes()
@@ -22,9 +23,11 @@ class LocalDirSource:
             raise SourceError(f"cannot read local file {path}: {exc}") from exc
 
     def read_asset(self, name: str) -> bytes:
+        """本地资产；name 可带 test_data.files/ 子目录。"""
         return self.read_bytes(name)
 
     def list_files(self) -> list[RawFile]:
+        """递归列出本地文件。"""
         if not self.root.exists():
             return []
         out: list[RawFile] = []

@@ -1,12 +1,19 @@
+# SiS Container Runtime 容器运行时依赖；requires-python 贴 Snowflake Python 3.11。
+# 本地开发依赖另见 requirements-local.txt；本地 3.12 可开发，但 SiS 用 ~=3.11.0。
 [project]
 name = "test-data-lab"
 requires-python = "~=3.11.0"
 version = "0.1.0"
 description = "Streamlit in Snowflake app to compare CSV / Excel / PDF / Excel-HTML renderings of the same test_data"
 dependencies = [
+    # Streamlit + Snowpark：SiS get_active_session / st.connection 所需。
     "streamlit[snowflake]",
+    # 表格展示 + pandas DataFrame。
     "pandas",
+    # Excel 读取。
     "openpyxl>=3.1",
+    # PDF 文本提取。
     "pypdf>=4.0",
+    # PDF 页面服务端渲染；容器运行时 Linux x86_64 wheel；失败应用降级 st.pdf，不崩。
     "pypdfium2>=4.0",
 ]

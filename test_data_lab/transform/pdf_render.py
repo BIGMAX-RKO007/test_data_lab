@@ -1,4 +1,4 @@
-"""Optional PDF page rendering (pypdfium2). Failure degrades, never crashes."""
+"""可选 PDF 页面渲染（pypdfium2）。失败降级，不崩。"""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ def render_pdf_pages(
     scale: float = PDF_RENDER_SCALE,
     max_pages: int = MAX_PDF_RENDER_PAGES,
 ) -> PdfRender:
+    """把 PDF 前 max_pages 页渲染成 PNG；与 PDF 文本提取分开；失败返回 render_error。"""
     page_images: list[bytes] = []
     try:
         import io

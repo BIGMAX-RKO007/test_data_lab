@@ -1,4 +1,4 @@
-"""CSV parser."""
+"""CSV 解析。"""
 
 from __future__ import annotations
 
@@ -16,7 +16,8 @@ def parse_csv(
     name: str = CSV_NAME,
     encoding_candidates: tuple[str, ...] = ENCODING_CANDIDATES,
 ) -> CsvDoc:
-    del name  # kept for API symmetry / cache keys
+    """bytes → CsvDoc；纯函数；UTF-8 BOM；用 csv.reader 不拆字段内逗号。"""
+    del name  # 保留参数用于 API 对称/缓存 key；不影响解析
     text, encoding = decode_text(raw, encoding_candidates)
     rows = list(csv.reader(io.StringIO(text)))
     table = parse_sectioned_rows(rows)

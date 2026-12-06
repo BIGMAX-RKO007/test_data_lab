@@ -1,4 +1,4 @@
-"""source/: data acquisition only. No parsing; no rendering."""
+"""source/：数据获取层；只取原始 bytes/资产/文件清单；不解析；不渲染。"""
 
 from __future__ import annotations
 

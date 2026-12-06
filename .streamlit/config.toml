@@ -1,6 +1,8 @@
+# Streamlit 主题；不是业务 settings.py。
 [theme]
 base = "light"
 primaryColor = "#0FDC78"
 
+# SiS 休眠 15 分钟；本地 Streamlit 会提示 snowflake.sleep not valid config，可忽略。
 [snowflake.sleep]
 streamlitSleepTimeoutMinutes = 15

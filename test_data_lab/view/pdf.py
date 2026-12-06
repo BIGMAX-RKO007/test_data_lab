@@ -1,4 +1,4 @@
-"""PDF view (sink→view). Rendering/transform already done; this only displays."""
+"""PDF view（sink→view）。PDF 渲染/文本已在 transform；这里只展示。"""
 
 from __future__ import annotations
 
@@ -17,6 +17,7 @@ def render_pdf(
     *,
     max_pdf_embed_bytes: int = MAX_PDF_EMBED_BYTES,
 ) -> None:
+    """展示 PDF 页面图 + 文本 + 下载；渲染失败降级，不取数/不解析。"""
     st.subheader("PDF 预览")
     from .tabs import format_bytes
 
@@ -26,6 +27,7 @@ def render_pdf(
     render_error = render.render_error if render else None
 
     if page_images:
+        # 服务端渲染页面图，绕开 Chrome 拦截 iframe PDF。
         for index, image in enumerate(page_images, 1):
             st.image(image, caption=f"第 {index} 页 / 共 {doc.pages} 页", width="stretch")
         if doc.pages > len(page_images):
@@ -43,6 +45,7 @@ def render_pdf(
 
 
 def _render_pdf_fallback(data: bytes) -> None:
+    """PDF 渲染失败兜底：st.pdf → st.iframe → components.html。"""
     try:
         st.pdf(data)
         return

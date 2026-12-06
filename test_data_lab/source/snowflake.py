@@ -1,4 +1,4 @@
-"""Snowflake Stage source for local + Streamlit-in-Snowflake modes."""
+"""Snowflake Stage source：本地 + Streamlit in Snowflake 双模式。"""
 
 from __future__ import annotations
 
@@ -8,12 +8,14 @@ from ..errors import SourceError
 from ..model import RawFile, SourceInfo
 
 try:
+    # SiS：复用当前用户 Snowflake session；本地没装 Snowpark 时降级 None。
     from snowflake.snowpark.context import get_active_session
-except ImportError:  # local without Snowpark
+except ImportError:
     get_active_session = None  # type: ignore[assignment]
 
 
 def normalize_stage(value: str) -> str:
+    """Stage 名规范化：补 @、去尾 /；空值交由上游校验。"""
     stage = (value or "").strip()
     if not stage.startswith("@"):
         stage = "@" + stage
@@ -21,11 +23,12 @@ def normalize_stage(value: str) -> str:
 
 
 def stage_join(stage: str, rel: str) -> str:
+    """拼 SnowflakeFile 可读取的 @stage/path。"""
     return f"{normalize_stage(stage)}/{rel.lstrip('/')}"
 
 
 def detect_sis_session() -> Any | None:
-    """Return active Snowpark session in SiS; None locally."""
+    """SiS 返回 active session；本地返回 None。"""
     if get_active_session is None:
         return None
     try:
@@ -35,7 +38,7 @@ def detect_sis_session() -> Any | None:
 
 
 class SnowflakeStageSource:
-    """Read raw bytes from a Snowflake Stage without writing to local disk."""
+    """从 Snowflake Stage 读取原始字节，不落本地磁盘，不解析。"""
 
     def __init__(self, stage: str, session: Any | None = None, sis: bool = True) -> None:
         self.stage = normalize_stage(stage)
@@ -43,6 +46,7 @@ class SnowflakeStageSource:
         self.sis = sis
 
     def read_bytes(self, name: str) -> bytes:
+        """读取 @stage/name；先 SnowflakeFile，失败可 session.file.get_stream 兜底。"""
         path = stage_join(self.stage, name)
         try:
             from snowflake.snowpark.files import SnowflakeFile
@@ -65,9 +69,11 @@ class SnowflakeStageSource:
             raise SourceError(f"cannot read stage file {path}: {snowflake_file_error}") from snowflake_file_error
 
     def read_asset(self, name: str) -> bytes:
+        """读取 Stage 上额外资产；test_data.files/* 需保留子目录。"""
         return self.read_bytes(name)
 
     def list_files(self) -> list[RawFile]:
+        """用 Snowflake LIST 列出 Stage 文件。"""
         if self.session is None:
             return []
         try:

@@ -1,4 +1,4 @@
-"""transform/: pure functions bytes -> stable model. No st.*; no I/O."""
+"""transform/：纯转换层；bytes → stable model；无 st.*；无 I/O。"""
 
 from __future__ import annotations
 

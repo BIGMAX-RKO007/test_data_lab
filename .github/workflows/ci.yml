@@ -16,9 +16,11 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
+      # 签出代码。
       - name: Checkout
         uses: actions/checkout@v4
 
+      # Python 3.11：贴 SiS ~=3.11.0；本地开发常用 3.12，但 CI 用 3.11。
       - name: Set up Python 3.11
         uses: actions/setup-python@v5
         with:
@@ -26,13 +28,16 @@ jobs:
           cache: pip
           cache-dependency-path: requirements-local.txt
 
+      # 安装本地/CI 依赖；不需要 Snowflake secrets；不用于 SiS。
       - name: Install dependencies
         run: |
           python -m pip install --upgrade pip
           python -m pip install -r requirements-local.txt
 
+      # 语法编译检查。
       - name: Compile
         run: python -m compileall -q streamlit_app.py app.py settings.py test_data_lab tests
 
+      # 跑 pytest + Streamlit AppTest。
       - name: Run tests
         run: python -m pytest -q

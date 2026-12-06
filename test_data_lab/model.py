@@ -1,4 +1,8 @@
-"""Stable intermediate models for Test Data Lab (not DDD aggregates)."""
+"""稳定中间模型。
+
+source 产出原始 bytes；transform 产出这些 model；view 只读 model。
+这些 dataclass 不是 DDD aggregate；不包含 Streamlit/Snowflake 对象。
+"""
 
 from __future__ import annotations
 
@@ -10,13 +14,15 @@ T = TypeVar("T")
 
 @dataclass(frozen=True)
 class Section:
+    """分节标记位置：写真 / グラフ；after_row 表示位于第 N 个数据行之后。"""
+
     name: str
     after_row: int
 
 
 @dataclass
 class Table:
-    """Shared table model for CSV + Excel."""
+    """CSV + Excel 共用表格模型；error 不为空表示未找到表头等解析问题。"""
 
     headers: list[str] = field(default_factory=list)
     rows: list[list[str]] = field(default_factory=list)
@@ -26,6 +32,8 @@ class Table:
 
 @dataclass
 class CsvDoc:
+    """CSV 文档模型；raw 用于下载；text/encoding 用于原文展示。"""
+
     raw: bytes
     text: str
     encoding: str
@@ -37,6 +45,8 @@ class CsvDoc:
 
 @dataclass
 class Sheet:
+    """Excel 单个工作表模型；charts 只记录类型名，不渲染图表。"""
+
     title: str
     headers: list[str] = field(default_factory=list)
     rows: list[list[str]] = field(default_factory=list)
@@ -50,13 +60,15 @@ class Sheet:
 
 @dataclass
 class ExcelDoc:
+    """Excel 文档模型；raw 用于下载。"""
+
     raw: bytes
     sheets: dict[str, Sheet] = field(default_factory=dict)
 
 
 @dataclass
 class PdfDoc:
-    """PDF text/page-count model. Rendering is separate: PdfRender."""
+    """PDF 文本/页数模型。页面渲染是独立 PdfRender，不混在 PdfDoc。"""
 
     raw: bytes
     pages: int
@@ -65,12 +77,16 @@ class PdfDoc:
 
 @dataclass
 class PdfRender:
+    """PDF 页面渲染结果；page_images 是 PNG bytes；render_error 不为空则 view 降级。"""
+
     page_images: list[bytes] = field(default_factory=list)
     render_error: str | None = None
 
 
 @dataclass
 class HtmlDoc:
+    """Excel 导出 HTML 子页模型；document 已内联 CSS/图片、移除脚本。"""
+
     raw: bytes
     document: str
     encoding: str
@@ -81,12 +97,16 @@ class HtmlDoc:
 
 @dataclass(frozen=True)
 class Warning:
+    """显式 warning；不静默 pass。"""
+
     message: str
     where: str | None = None
 
 
 @dataclass(frozen=True)
 class RawFile:
+    """source 文件清单。"""
+
     name: str
     size: int = 0
     last_modified: str = ""
@@ -94,6 +114,8 @@ class RawFile:
 
 @dataclass(frozen=True)
 class SourceInfo:
+    """source 描述。"""
+
     kind: Literal["local", "snowflake_stage"]
     location: str
     sis: bool = False
@@ -101,6 +123,8 @@ class SourceInfo:
 
 @dataclass
 class AppContext:
+    """应用上下文；显式传递，不做全局可变状态。"""
+
     source: object
     stage: str = ""
     sis: bool = False
@@ -109,7 +133,7 @@ class AppContext:
 
 @dataclass
 class Result(Generic[T]):
-    """Small Result type; app can also use typed exceptions."""
+    """简单 Result；项目也可选择类型化异常。"""
 
     ok: bool
     value: T | None = None

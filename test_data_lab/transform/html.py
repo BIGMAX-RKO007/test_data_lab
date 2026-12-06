@@ -1,4 +1,4 @@
-"""Excel-exported HTML transform. Asset reading is injected; no I/O here."""
+"""Excel 导出 HTML 转换。资产读取注入；transform 不做 I/O。"""
 
 from __future__ import annotations
 
@@ -15,19 +15,30 @@ AssetLoader = Callable[[str], bytes]
 
 
 def build_html(raw: bytes, name: str = HTML_NAME, asset: AssetLoader | None = None) -> HtmlDoc:
+    """bytes → HtmlDoc。
+
+    - 解码 Big5/UTF-8；
+    - 移除 `<script>` / `<link>`；
+    - `<meta charset>`→utf-8；
+    - 注入 `AssetLoader` 读取 CSS + `imageNNN.png`；
+    - 图片转 base64 data URI；缺图不崩，输出 missing_images。
+    """
     del name
     text, encoding = decode_text(raw)
 
+    # 安全/还原：去跳转脚本；去外部样式链接；统一字符集。
     text = re.sub(r"<script\b[^>]*>.*?</script>", "", text, flags=re.I | re.S)
     text = re.sub(r"<link\b[^>]*>", "", text, flags=re.I)
     text = re.sub(r"charset\s*=\s*[\"']?[^\"'\s>]+", "charset=utf-8", text, flags=re.I)
 
     if asset is not None:
         try:
+            # 内联 Excel 导出的 stylesheet.css。
             css_bytes = asset(f"{HTML_ASSET_DIR}/stylesheet.css")
             css_text, _ = decode_text(css_bytes)
             text = text.replace("</head>", f"<style>{css_text}</style></head>", 1)
         except Exception:
+            # CSS 缺失不影响 HTML 表格/图片展示；不静默业务数据错误。
             pass
 
     embedded: dict[str, str] = {}

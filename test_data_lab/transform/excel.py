@@ -1,4 +1,4 @@
-"""Excel parser."""
+"""Excel 解析。"""
 
 from __future__ import annotations
 
@@ -12,6 +12,7 @@ from .tables import parse_sectioned_rows
 
 
 def parse_excel(raw: bytes, name: str = XLSX_NAME) -> ExcelDoc:
+    """bytes → ExcelDoc；openpyxl data_only；记录图表类型，不渲染图表。"""
     del name
     workbook = openpyxl.load_workbook(io.BytesIO(raw), data_only=True)
     sheets: dict[str, Sheet] = {}

@@ -1,6 +1,6 @@
-"""app.py: thin app wiring for source → transform → view.
+"""app.py：薄 app wiring，负责 source → transform → view。
 
-Controller-like, but this project uses source→transform→view naming (not MVC).
+本项目使用 source→transform→view 命名，不叫 MVC；这里只做装配、输入、错误、缓存，不写渲染细节/解析逻辑。
 """
 
 from __future__ import annotations
@@ -41,21 +41,24 @@ from test_data_lab.view import (
 
 
 def _data_source_sidebar(sis_session) -> tuple[str, bool]:
+    """侧边栏数据源：SiS 显示 Stage 输入；本地显示 data/；清空缓存并重跑。"""
     with st.sidebar:
         st.header("数据源")
 
         if sis_session is not None:
+            # Streamlit in Snowflake：复用当前用户会话，读取 @DB.SCHEMA.STAGE。
             st.success("SiS 运行环境")
             stage = st.text_input("Stage 名称", value=DEFAULT_STAGE)
             is_sis = True
         else:
+            # 本地模式：source.LocalDirSource(settings.DATA_DIR) 读取项目 data/。
             st.info("本地模式")
             stage = DEFAULT_STAGE
             is_sis = False
-            # local path is managed by source.LocalDirSource(settings.DATA_DIR)
             st.caption(f"读取目录：`{DATA_DIR}`")
 
         if st.button("清空缓存并重新读取"):
+            # 只清 Streamlit cache；不改 source/transform/view。
             st.cache_data.clear()
             st.rerun()
 
@@ -66,6 +69,8 @@ def _data_source_sidebar(sis_session) -> tuple[str, bool]:
 
 
 def main() -> None:
+    """应用入口：页面配置 → source → transform → view。"""
+    # st.set_page_config 必须在任何其他 st.* 之前，且只调用一次。
     st.set_page_config(
         page_title=PAGE_TITLE,
         page_icon=PAGE_ICON,
@@ -73,6 +78,7 @@ def main() -> None:
         initial_sidebar_state=INITIAL_SIDEBAR_STATE,
     )
 
+    # source/session：SiS get_active_session；本地 None。
     sis_session = cached_sis_session()
     stage, is_sis = _data_source_sidebar(sis_session)
 
@@ -81,7 +87,8 @@ def main() -> None:
 
     try:
         with st.spinner("正在读取 test_data 文件..."):
-            # source → transform (cached); then view
+            # source → transform（cached）；随后交给 view。
+            # source 只取原始 bytes；transform 纯函数产出稳定 model。
             csv_raw = cached_read_bytes(CSV_NAME, stage, is_sis)
             excel_raw = cached_read_bytes(XLSX_NAME, stage, is_sis)
             pdf_raw = cached_read_bytes(PDF_NAME, stage, is_sis)
@@ -89,13 +96,16 @@ def main() -> None:
             csv_data = cached_parse_csv(csv_raw, CSV_NAME)
             excel_data = cached_parse_excel(excel_raw, XLSX_NAME)
             pdf_data = cached_parse_pdf(pdf_raw, PDF_NAME)
+            # PDF 渲染与 PDF 文本提取分开；pypdfium2 失败会降级，不崩。
             pdf_render = cached_render_pdf_pages(
                 pdf_raw,
                 scale=PDF_RENDER_SCALE,
                 max_pages=MAX_PDF_RENDER_PAGES,
             )
+            # HTML 资产读取已注入；transform 内不直接 read_bytes。
             html_data = cached_build_html(stage=stage, sis=is_sis, name=HTML_NAME)
     except Exception as exc:
+        # 不可降级错误：读不到源/解析失败等；view 不吞；app 统一 st.error + st.stop。
         st.error(f"读取 test_data 失败：{type(exc).__name__}: {exc}")
         st.stop()
         return
@@ -103,6 +113,7 @@ def main() -> None:
     first_sheet_name = next(iter(excel_data.sheets), None)
     first_sheet = excel_data.sheets.get(first_sheet_name, Sheet(title=first_sheet_name or "")) if first_sheet_name else None
 
+    # 顶部 4 指标：CSV 行、Excel 行、PDF 页、HTML 内联图。
     metric_cols = st.columns(4)
     metric_cols[0].metric("CSV 数据行", len(csv_data.rows), help="不含标题行和分节标记")
     metric_cols[1].metric(
@@ -126,6 +137,7 @@ def main() -> None:
             f"{', '.join(html_data.missing_images[:5])}；首个错误：{detail}"
         )
 
+    # view：sink→view；只展示，不再取数/解析。
     tab_overview, tab_csv, tab_excel, tab_pdf, tab_html = st.tabs(["总览", "CSV", "Excel", "PDF", "HTML"])
 
     with tab_overview:

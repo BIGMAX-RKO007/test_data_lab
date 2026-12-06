@@ -1,4 +1,4 @@
-"""Tab views for Test Data Lab."""
+"""Tab views：展示 CSV / Excel / HTML / 总览。"""
 
 from __future__ import annotations
 
@@ -11,6 +11,7 @@ from ..model import CsvDoc, ExcelDoc, HtmlDoc, Sheet
 
 
 def format_bytes(size: int) -> str:
+    """字节数友好显示。"""
     if size < 1024:
         return f"{size} B"
     if size < 1024 * 1024:
@@ -34,6 +35,7 @@ def render_overview(
     csv_name: str = CSV_NAME,
     excel_name: str = XLSX_NAME,
 ) -> None:
+    """总览：文件大小/解析状态 + CSV↔Excel 一致性 + 测试数据特点。"""
     st.subheader("文件与解析状态")
 
     sheet_count = len(excel_doc.sheets)
@@ -101,6 +103,7 @@ def render_overview(
 
 
 def render_csv(doc: CsvDoc, csv_name: str = CSV_NAME) -> None:
+    """CSV Tab。"""
     st.subheader("CSV 解析结果")
     if doc.error:
         st.error(doc.error)
@@ -120,6 +123,7 @@ def render_csv(doc: CsvDoc, csv_name: str = CSV_NAME) -> None:
 
 
 def render_excel(doc: ExcelDoc, excel_name: str = XLSX_NAME) -> None:
+    """Excel Tab。"""
     st.subheader("Excel 解析结果")
     sheet_names = list(doc.sheets)
     selected_sheet = st.selectbox("工作表", sheet_names, index=0)
@@ -152,6 +156,7 @@ def render_excel(doc: ExcelDoc, excel_name: str = XLSX_NAME) -> None:
 
 
 def render_html(doc: HtmlDoc, raw_html_name: str = "sheet001.htm") -> None:
+    """HTML Tab：渲染 Excel 导出子页。"""
     st.subheader("HTML 预览（Excel 导出子页）")
     st.caption(f"编码：{doc.encoding} · 已内联 {doc.embedded_images} 张图片 · 已移除跳转脚本与外部样式链接")
 
