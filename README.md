@@ -25,7 +25,18 @@
 
 ```text
 test_data_lab/
-├── streamlit_app.py          # 主程序（本地 / SiS 双模式）
+├── streamlit_app.py          # 薄入口（main_file；本地 / SiS 双模式）
+├── app.py                    # app wiring: source → transform → view
+├── settings.py               # 常量/配置
+├── test_data_lab/            # 可导入包
+│   ├── source/               # 取数：本地 data/ + Snowflake Stage（SnowflakeFile/get_active_session）
+│   ├── transform/            # 纯转换：decode/parse_sectioned_rows/CSV/Excel/PDF/HTML/PDF 渲染
+│   ├── view/                 # 展示：st.tabs/metric/dataframe/pdf/iframe/download（sink→view）
+│   ├── model.py              # 稳定中间模型
+│   ├── caching.py            # st.cache_data / st.cache_resource
+│   └── errors.py             # SourceError / ParseError / RenderError ...
+├── tests/                    # pytest + Streamlit AppTest
+├── plan.md                   # 架构计划：source → transform → view
 ├── requirements-local.txt    # 本地 uv 依赖
 ├── pyproject.toml            # SiS 容器运行时依赖
 ├── snowflake.yml             # Snowflake CLI v2 部署清单
@@ -234,7 +245,7 @@ LIST @TEST_DATA_DB.TEST_DATA.TEST_DATA_STAGE/test_data.files;
 
 1. Workspaces → Streamlit → 新建应用；
 2. Python 环境选择 **「コンテナで実行」**；
-3. 放入 `streamlit_app.py`、`pyproject.toml`、`.streamlit/config.toml`；
+3. 放入 `streamlit_app.py`、`app.py`、`settings.py`、`pyproject.toml`、`.streamlit/config.toml`、`test_data_lab/`（也可直接用 `snowflake.yml` artifacts）；
 4. 点击「実行」验证，再点「展開 (Deploy)」，选择目标 Database / Schema 与 `COMPUTE_WH`。
 
 **方式 B：Snowflake CLI**

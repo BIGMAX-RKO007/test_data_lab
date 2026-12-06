@@ -9,4 +9,7 @@ entities:
     artifacts:
       - pyproject.toml
       - streamlit_app.py
+      - app.py
+      - settings.py
       - .streamlit/config.toml
+      - test_data_lab/
