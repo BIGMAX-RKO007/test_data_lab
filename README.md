@@ -45,6 +45,8 @@ settings.py · model.py · caching.py · errors.py · streamlit_app.py（薄入�
 - **source**：`test_data_lab/source/`；只取**原始字节/资产/文件清单**；不解析；不依赖 view/transform。
   - `LocalDirSource`：读本地 `data/`；
   - `SnowflakeStageSource`：读 Snowflake Stage；`SnowflakeFile.open(..., "rb")`；**不落本地盘**；`session.file.get_stream` 兜底；`LIST`；
+  - `BoxApiSource`：**Box API source**；参考 Box OAuth + Box REST 地址格式；`GET https://api.box.com/2.0/folders/{folder_id}/items?fields=id,name,type,size,modified_at,sha1`；`GET https://api.box.com/2.0/files/{file_id}/content` + `Authorization: Bearer ...` + follow redirects；可递归 `LIST` 匹配 `test_data.*` / `test_data.files/*`；也可 `BOX_FILE_MAP_JSON` 显式映射 file id；OAuth `POST https://api.box.com/oauth2/token`（`grant_type=authorization_code` / `refresh_token`）；**过期 key 不可用；不硬编码；secrets 走 env/`.streamlit/secrets.toml` 本地 only**；
+  - `make_source(kind="box")` / `make_box_source(...)`；`BoxApiSource.from_env()`；`cached_box_read_bytes(...)`；默认 local/SiS 不变；
   - `get_active_session()`：SiS 复用当前用户会话；本地无 Snowpark → `None`；
   - `st.connection("snowflake", type="snowflake")` 是 Streamlit API，**不等于 `st.source`**；本项目 source 层自己命名。
 - **transform**：`test_data_lab/transform/`；**纯函数，无 `st.*`、无 I/O**；输出稳定 `model`。
@@ -85,7 +87,7 @@ test_data_lab/
 │
 ├── test_data_lab/                # 可导入包；SiS artifacts 带上
 │   ├── __init__.py
-│   ├── source/                   # source：LocalDirSource / SnowflakeStageSource / Source
+│   ├── source/                   # source：LocalDirSource / SnowflakeStageSource / BoxApiSource / Source
 │   │   ├── base.py
 │   │   ├── local.py
 │   │   └── snowflake.py
@@ -113,7 +115,8 @@ test_data_lab/
 ├── .gitignore
 ├── .streamlit/
 │   ├── config.toml               # 主题 + snowflake.sleep；不含 secret
-│   └── secrets.toml              # 本地 only；不入 git；不进 SiS artifact
+│   ├── secrets.toml              # 本地 only；不入 git；不进 SiS artifact
+│   └── secrets.toml.example      # Box/Snowflake secrets 示例；不含真实值
 ├── .venv/                        # 本地虚拟环境；不入 git；不进 SiS artifact
 ├── sql/setup_stage.sql           # Snowflake Database/Schema/Stage/PUT/GRANT 模板
 ├── snowflake.yml                 # Snowflake CLI v2 / SiS Container Runtime 部署

@@ -16,4 +16,6 @@ dependencies = [
     "pypdf>=4.0",
     # PDF 页面服务端渲染；容器运行时 Linux x86_64 wheel；失败应用降级 st.pdf，不崩。
     "pypdfium2>=4.0",
+    # Box API source：Box OAuth token + Box REST API；secrets 不提交。
+    "requests>=2.31",
 ]

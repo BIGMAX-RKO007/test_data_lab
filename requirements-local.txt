@@ -11,3 +11,4 @@ pytest>=8.0
 
 # 如需在本地连接真实 Stage，再取消下面一行
 # snowflake-snowpark-python
+requests>=2.31

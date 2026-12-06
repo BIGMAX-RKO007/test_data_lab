@@ -12,17 +12,38 @@ import streamlit as st
 
 from settings import CACHE_TTL_SECONDS, DATA_DIR, HTML_ASSET_DIR, HTML_NAME
 from .model import CsvDoc, ExcelDoc, HtmlDoc, PdfDoc, PdfRender
-from .source import LocalDirSource, SnowflakeStageSource, detect_sis_session
+from .source import (
+    BoxApiSource,
+    LocalDirSource,
+    SnowflakeStageSource,
+    detect_sis_session,
+)
 from .transform import build_html, parse_csv, parse_excel, parse_pdf, render_pdf_pages
 
 TTL = CACHE_TTL_SECONDS
 
 
-def make_source(sis: bool, stage: str, root: str | Path = DATA_DIR) -> LocalDirSource | SnowflakeStageSource:
-    """选择 source；SiS 用 SnowflakeStageSource；本地用 LocalDirSource。"""
-    if sis:
+def make_source(
+    sis: bool = False,
+    stage: str = "",
+    root: str | Path = DATA_DIR,
+    kind: str | None = None,
+    **box_kwargs: Any,
+) -> LocalDirSource | SnowflakeStageSource | BoxApiSource:
+    """选择 source；kind=local/sis/snowflake_stage/box；默认保持原 local/SiS 行为。"""
+    selected = (kind or ("sis" if sis else "local")).lower()
+    if selected in {"box", "box_api"}:
+        return make_box_source(**box_kwargs)
+    if selected in {"sis", "snowflake", "snowflake_stage"}:
         return SnowflakeStageSource(stage=stage, session=cached_sis_session(), sis=True)
     return LocalDirSource(root)
+
+
+def make_box_source(**box_kwargs: Any) -> BoxApiSource:
+    """构造 BoxApiSource；secrets 由参数/env 注入，不提交、不输出。"""
+    if box_kwargs:
+        return BoxApiSource(**box_kwargs)
+    return BoxApiSource.from_env()
 
 
 @st.cache_resource(show_spinner=False)
@@ -32,9 +53,33 @@ def cached_sis_session() -> Any | None:
 
 
 @st.cache_data(ttl=TTL, show_spinner=False)
-def cached_read_bytes(name: str, stage: str, sis: bool) -> bytes:
-    """缓存 source 取数；key=name/stage/sis。"""
-    return make_source(sis=sis, stage=stage).read_bytes(name)
+def cached_read_bytes(name: str, stage: str, sis: bool, kind: str | None = None) -> bytes:
+    """缓存 source 取数；key=name/stage/sis/kind；Box secrets 不进 key。"""
+    return make_source(sis=sis, stage=stage, kind=kind).read_bytes(name)
+
+
+@st.cache_data(ttl=TTL, show_spinner=False)
+def cached_box_read_bytes(
+    name: str,
+    root_folder_id: str = "0",
+    file_map_json: str = "{}",
+    base_path: str = "",
+) -> bytes:
+    """缓存 Box source 取数；token/client_secret 从 env 读取，不进 cache key、不输出。"""
+    import json
+
+    try:
+        file_map = json.loads(file_map_json or "{}")
+        if not isinstance(file_map, dict):
+            file_map = {}
+    except json.JSONDecodeError:
+        file_map = {}
+
+    source = BoxApiSource.from_env()
+    source.root_folder_id = root_folder_id or source.root_folder_id
+    source.file_map = {str(k): str(v) for k, v in file_map.items()}
+    source.base_path = base_path or source.base_path
+    return source.read_bytes(name)
 
 
 @st.cache_data(ttl=TTL, show_spinner=False)
@@ -75,8 +120,10 @@ def cached_build_html(stage: str, sis: bool, name: str = HTML_NAME) -> HtmlDoc:
 __all__ = [
     "TTL",
     "make_source",
+    "make_box_source",
     "cached_sis_session",
     "cached_read_bytes",
+    "cached_box_read_bytes",
     "cached_parse_csv",
     "cached_parse_excel",
     "cached_parse_pdf",

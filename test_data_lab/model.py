@@ -116,7 +116,7 @@ class RawFile:
 class SourceInfo:
     """source 描述。"""
 
-    kind: Literal["local", "snowflake_stage"]
+    kind: Literal["local", "snowflake_stage", "box"]
     location: str
     sis: bool = False
 
