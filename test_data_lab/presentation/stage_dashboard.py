@@ -6,6 +6,7 @@ import streamlit as st
 
 from settings import (
     CSV_NAME,
+    DATA_DIR,
     HTML_NAME,
     MAX_PDF_RENDER_PAGES,
     PDF_NAME,
@@ -24,10 +25,18 @@ from test_data_lab.model import Sheet
 from test_data_lab.view import render_csv, render_excel, render_html, render_overview, render_pdf
 
 
+def _render_safe(label: str, renderer, **kwargs) -> None:
+    """Catch rendering failures per tab; report them; do not take down other tabs."""
+    try:
+        renderer(**kwargs)
+    except Exception as exc:
+        st.error(f"{label} 渲染失败：{type(exc).__name__}: {exc}")
+
+
 def render_stage_dashboard(*, stage: str, is_sis: bool) -> None:
     """Render only data already in Stage/local `data/`; no remote sync; no Box reads; no extra parsing in view."""
     try:
-        with st.spinner("正在读取 Stage test_data 文件..."):
+        with st.spinner("正在读取 test_data 文件..."):
             csv_raw = cached_read_bytes(CSV_NAME, stage, is_sis)
             excel_raw = cached_read_bytes(XLSX_NAME, stage, is_sis)
             pdf_raw = cached_read_bytes(PDF_NAME, stage, is_sis)
@@ -42,7 +51,10 @@ def render_stage_dashboard(*, stage: str, is_sis: bool) -> None:
             )
             html_data = cached_build_html(stage=stage, sis=is_sis, name=HTML_NAME)
     except Exception as exc:
-        st.error(f"读取 Stage test_data 失败：{type(exc).__name__}: {exc}")
+        source = stage if is_sis else str(DATA_DIR)
+        st.error(f"读取 {source} test_data 失败：{type(exc).__name__}: {exc}")
+        if not is_sis:
+            st.info("本地模式请确认 `data/` 下有 test_data.csv / test_data.xlsx / test_data.pdf / test_data.htm / test_data.files/*。")
         return
 
     first_sheet_name = next(iter(excel_data.sheets), None)
@@ -74,7 +86,9 @@ def render_stage_dashboard(*, stage: str, is_sis: bool) -> None:
     tab_overview, tab_csv, tab_excel, tab_pdf, tab_html = st.tabs(["总览", "CSV", "Excel", "PDF", "HTML"])
 
     with tab_overview:
-        render_overview(
+        _render_safe(
+            "总览",
+            render_overview,
             csv_doc=csv_data,
             excel_doc=excel_data,
             pdf_pages=pdf_data.pages,
@@ -91,15 +105,15 @@ def render_stage_dashboard(*, stage: str, is_sis: bool) -> None:
         )
 
     with tab_csv:
-        render_csv(csv_data, csv_name=CSV_NAME)
+        _render_safe("CSV", render_csv, doc=csv_data, csv_name=CSV_NAME)
 
     with tab_excel:
-        render_excel(excel_data, excel_name=XLSX_NAME)
+        _render_safe("Excel", render_excel, doc=excel_data, excel_name=XLSX_NAME)
 
     with tab_pdf:
-        render_pdf(pdf_data, pdf_render)
+        _render_safe("PDF", render_pdf, doc=pdf_data, render=pdf_render)
 
     with tab_html:
-        render_html(html_data)
+        _render_safe("HTML", render_html, doc=html_data)
 
     st.caption("本模块只读取 Stage/`data/` 并展示；不连接 Box，不执行同步。解析与 HTML 内联均做 5 分钟缓存。")

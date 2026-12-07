@@ -73,6 +73,20 @@ def _render_result(result: SyncResult) -> None:
         )
 
 
+def _render_sync_problem(title: str, exc: Exception, *, is_sis: bool) -> None:
+    """Render caught sync errors; local mode keeps Stage/display usable; never print secrets intentionally."""
+    detail = f"{type(exc).__name__}: {exc}"
+    if is_sis:
+        st.error(f"{title}：{detail}")
+    else:
+        st.warning(
+            f"{title}。本地模式已安全捕获，**Stage 数据展示仍可读取 `data/`**；"
+            "没有 Box 数据源时无需运行外部同步。"
+        )
+        with st.expander("查看已捕获的 Box 同步错误"):
+            st.code(detail)
+
+
 def render_sync_management(*, stage: str, is_sis: bool, sis_session) -> None:
     """Management panel. Step 1 scan diff; step 2 explicitly confirm sync. Pure display lives elsewhere."""
     st.markdown("### 外部元数据对比与同步管理")
@@ -80,13 +94,17 @@ def render_sync_management(*, stage: str, is_sis: bool, sis_session) -> None:
     st.caption(f"源：Box API · 目标：{destination}。比对新增、修改、无变化；Stage 独有文件不会被删除。")
 
     # Construct infrastructure only; no remote API request happens until scan/sync buttons are clicked.
-    remote_repo = BoxApiSource.from_streamlit(st.secrets)
-    stage_repo = (
-        SnowflakeStageSource(stage=stage, session=sis_session, sis=True)
-        if is_sis
-        else LocalDirSource(DATA_DIR)
-    )
-    use_case = SyncUseCase(remote_repo=remote_repo, stage_repo=stage_repo)
+    try:
+        remote_repo = BoxApiSource.from_streamlit(st.secrets)
+        stage_repo = (
+            SnowflakeStageSource(stage=stage, session=sis_session, sis=True)
+            if is_sis
+            else LocalDirSource(DATA_DIR)
+        )
+        use_case = SyncUseCase(remote_repo=remote_repo, stage_repo=stage_repo)
+    except Exception as exc:
+        _render_sync_problem("同步数据源初始化失败", exc, is_sis=is_sis)
+        return
 
     scan_clicked = st.button("1. 扫描 Box 与 Stage 元数据差异", key="scan_sync_changes")
     if scan_clicked:
@@ -96,7 +114,7 @@ def render_sync_management(*, stage: str, is_sis: bool, sis_session) -> None:
                 st.session_state[_SYNC_DIFF_KEY] = use_case.scan_changes()
         except Exception as exc:
             st.session_state[_SYNC_DIFF_KEY] = None
-            st.error(f"元数据比对失败：{type(exc).__name__}: {exc}")
+            _render_sync_problem("元数据比对失败", exc, is_sis=is_sis)
 
     diff = st.session_state.get(_SYNC_DIFF_KEY)
     if isinstance(diff, SyncDiff):
@@ -115,7 +133,7 @@ def render_sync_management(*, stage: str, is_sis: bool, sis_session) -> None:
                 result = use_case.sync_files(changed_names)
         except Exception as exc:
             st.session_state[_SYNC_RESULT_KEY] = None
-            st.error(f"同步失败：{type(exc).__name__}: {exc}")
+            _render_sync_problem("同步失败", exc, is_sis=is_sis)
         else:
             st.session_state[_SYNC_RESULT_KEY] = result
             st.session_state[_SYNC_DIFF_KEY] = None
