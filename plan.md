@@ -1,46 +1,51 @@
-# Test Data Lab — 架构与重构计划（`plan.md`）
+# Test Data Lab — 重构施工蓝图（`plan.md`）
 
-> **状态**：**核心业务架构演进（v2）**：引入 **Repository（仓储/同步管理层）**，将 Box 外部元数据拉取、Stage 元数据对比、差异预览与按需同步下沉为独立的 `repository/` 模块，与 Snowflake Stage 展示端（Dashboard）彻底解耦。
+> **状态**：**设计已敲定**：明确采用**现代化四层解耦架构**进行全代码重构。将“外部同步管理（Control Plane）”与“Stage 数据展示观测（Data Plane）”彻底解耦。
 >
 > **项目**：`C:\Users\FX\Projects\test_data_lab`（本地分支 `feature/sync-management-and-dashboard`）。
 
 ---
 
-## 0. 核心架构理念与演进
+## 0. 核心架构与重构目标
 
-本项目针对非结构化数据（CSV, Excel, PDF, HTML）的多格式同步、比对与解析展示，确立了**两大核心职责模块**：
+本项目针对非结构化数据（CSV, Excel, PDF, HTML）的多格式同步、比对与解析展示，将系统从单文件/旧混合结构**彻底重构为职责清晰的现代化四层架构**：
 
-1. **第一模块：Repository 与同步运维管理（「管理」与「控制」层）**
-   * **职责**：封装在 `test_data_lab/repository/` 目录下。负责连接外部 Box API 获取远端元数据，读取 Snowflake Stage 当前的文件元数据，执行 **Diff（差异比对）**（识别新增、修改、无变化），并支持按需/手动将变动文件同步覆盖到 Snowflake Stage 中。
-   * **交互**：在 Streamlit 页面提供专属的同步管理/运维面板，预览差异并触发同步。
-
-2. **第二模块：Stage 数据展示与多格式比对（「纯展示」与「验钞机」层）**
-   * **职责**：封装在 `test_data_lab/source/`、`transform/`、`view/` 目录下。不关心文件来源与同步过程，只负责高效读取 Snowflake Stage（或本地 `data/`）中的原始文件资产，经纯函数解析后在 Tab 中进行多格式比对展示。
-   * **数据流向**：**`source (Stage) → transform (纯函数解析) → view (st.* 渲染)`**。
+1. **Repository（仓储与同步控制层：`repository/`）**
+   * **职责**：处理所有外部系统（Box API）与云端存储（Snowflake Stage）的控制面交互。
+   * **核心功能**：拉取 Box 远端元数据、获取 Stage 现状、执行 **Diff（差异比对：新增、修改、无变化）**、执行按需/手动同步覆盖到 Snowflake Stage。
+2. **Source（取数层：`source/`）**
+   * **职责**：纯粹的底层数据源适配。仅负责从 Snowflake Stage（或本地 `data/` 目录）安全读取原始文件字节流，不写任何外部 API。
+3. **Transform（纯函数解析层：`transform/`）**
+   * **职责**：100% 纯函数。无 Streamlit 依赖、无 I/O，将原始字节解析为稳定中间模型（Model），专为单元测试设计。
+4. **App & View（应用控制与展示层：`app.py` & `view/` & `streamlit_app.py`）**
+   * **职责**：UI 与交互编排。
+   * **两大核心面板**：
+     * **面板 A（运维/同步控制面）**：展示 Box vs Stage 差异，提供手动同步按钮。
+     * **面板 B（数据观测台）**：读取 Stage 数据，流经 `source → transform → view`，展示 CSV、Excel、PDF、HTML 的多格式解析与一致性校验。
 
 ---
 
-## 1. 目录结构设计（含 Repository 模块）
+## 1. 目标目录结构
 
 ```text
 test_data_lab/
 ├── streamlit_app.py              # 薄入口；main_file 不变；from app import main; main()
-├── app.py                        # app wiring: 控制面板、Repository 同步管理 + source → transform → view
-├── settings.py                   # 常量/配置
+├── app.py                        # app wiring: 编排同步管理面板 + 数据观测台
+├── settings.py                   # 常量与配置
 ├── plan.md                       # 架构计划（本文档）
 ├── README.md                     # 项目说明
 │
 ├── test_data_lab/                # 可导入包；SiS artifacts 包含
 │   ├── __init__.py
-│   ├── repository/               # 【新增】外部仓储与同步运维管理层
+│   ├── repository/               # 【重构新增】仓储与同步控制面
 │   │   ├── __init__.py
-│   │   ├── box_repo.py           # Box API 远端元数据拉取与内容下载
-│   │   └── sync_manager.py       # Box 远端元数据 vs Snowflake Stage 元数据 Diff 比对与同步控制
-│   ├── source/                   # 取数层（仅负责读取 Stage / 本地数据源）
-│   │   ├── base.py               # 抽象 Source 接口
-│   │   ├── local.py              # 本地目录 Source
-│   │   └── snowflake.py          # Snowflake Stage Source (SnowflakeFile / snowpark)
-│   ├── transform/                # 纯函数解析（无 st.*、无 I/O）
+│   │   ├── box_repo.py           # Box API 元数据与下载
+│   │   └── sync_manager.py       # Box 远端 vs Stage 元数据 Diff 比对与同步逻辑
+│   ├── source/                   # 底层取数层（仅读 Stage / 本地）
+│   │   ├── base.py
+│   │   ├── local.py
+│   │   └── snowflake.py
+│   ├── transform/                # 纯函数解析层
 │   │   ├── decode.py
 │   │   ├── tables.py
 │   │   ├── csv.py
@@ -49,23 +54,14 @@ test_data_lab/
 │   │   ├── pdf_render.py
 │   │   └── html.py
 │   ├── view/                     # 纯渲染展示层
-│   │   ├── tabs.py               # 业务 Tab 展示
-│   │   └── pdf.py                # PDF 预览与降级渲染
-│   ├── model.py                  # 稳定中间数据模型
-│   ├── caching.py                # st.cache_data / st.cache_resource 缓存收敛
-│   └── errors.py                 # 类型化异常定义
+│   │   ├── tabs.py
+│   │   └── pdf.py
+│   ├── model.py                  # 稳定中间模型
+│   ├── caching.py                # 缓存收敛
+│   └── errors.py                 # 类型化异常
 │
-├── tests/                        # pytest + Streamlit AppTest
-├── .github/workflows/ci.yml      # CI 自动化流水线
+├── tests/                        # 单元测试与 AppTest
+├── .github/workflows/ci.yml      # CI 流水线
 ├── .streamlit/                   # config.toml 与 secrets.toml.example
-├── snowflake.yml                 # Snowflake in Snowflake (SiS) 部署配置
-└── pyproject.toml                # 依赖包声明
-```
-
----
-
-## 2. 部署与安全规范
-
-- **本地开发**：通过 `python -m streamlit run streamlit_app.py` 启动；支持本地 `data/` 目录离线调试。
-- **SiS 部署**：通过 `snow streamlit deploy` 将应用部署到 Snowflake 容器运行时；`snowflake.yml` 的 `artifacts` 精准打包核心源码（含新增的 `repository/` 目录），不包含任何 secrets。
-- **密钥安全**：所有敏感凭证（Box API Token 等）通过 `.streamlit/secrets.toml`（本地 only，已加入 `.gitignore`）或 Snowflake SiS 内置 Secrets 管理，严禁硬编码或提交至 GitHub 仓库。
+├── snowflake.yml                 # SiS 部署配置（需包含 repository/）
+└── pyproject.toml                # 依赖声明
