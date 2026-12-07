@@ -31,12 +31,30 @@ from ..model import RawFile, SourceInfo
 BOX_API_BASE_URL = "https://api.box.com/2.0"
 BOX_OAUTH_AUTHORIZE_URL = "https://account.box.com/api/oauth2/authorize"
 BOX_OAUTH_TOKEN_URL = "https://api.box.com/oauth2/token"
+BOX_DEFAULT_REDIRECT_URI = "https://app.box.com"
 BOX_DEFAULT_FIELDS = "id,name,type,size,modified_at,sha1"
 BOX_ROOT_FOLDER_ID = "0"
 
 
 def _env(*names: str, default: str | None = None) -> str | None:
     """读取环境变量；不打印值。"""
+    for name in names:
+        value = os.environ.get(name)
+        if value:
+            return value
+    return default
+
+
+def _secret(mapping: Any, *names: str, default: Any = None) -> Any:
+    """从 Streamlit `st.secrets` / mapping 读取；mapping 优先，再回退环境变量；不打印值。"""
+    for name in names:
+        try:
+            if name in mapping:
+                value = mapping[name]
+                if value not in (None, ""):
+                    return value
+        except (TypeError, KeyError):
+            pass
     for name in names:
         value = os.environ.get(name)
         if value:
@@ -56,6 +74,7 @@ class BoxSourceConfig:
     api_base_url: str = BOX_API_BASE_URL
     oauth_token_url: str = BOX_OAUTH_TOKEN_URL
     oauth_authorize_url: str = BOX_OAUTH_AUTHORIZE_URL
+    redirect_uri: str = BOX_DEFAULT_REDIRECT_URI
     timeout_seconds: float = 30.0
     # 可选：相对路径 -> Box file id 显式映射；没有映射则递归 LIST 匹配 name。
     file_map: dict[str, str] = field(default_factory=dict, repr=False)
@@ -82,9 +101,38 @@ class BoxSourceConfig:
             api_base_url=_env("BOX_API_BASE_URL", default=BOX_API_BASE_URL) or BOX_API_BASE_URL,
             oauth_token_url=_env("BOX_OAUTH_TOKEN_URL", default=BOX_OAUTH_TOKEN_URL) or BOX_OAUTH_TOKEN_URL,
             oauth_authorize_url=_env("BOX_OAUTH_AUTHORIZE_URL", default=BOX_OAUTH_AUTHORIZE_URL) or BOX_OAUTH_AUTHORIZE_URL,
+            redirect_uri=_env("BOX_REDIRECT_URI", default=BOX_DEFAULT_REDIRECT_URI) or BOX_DEFAULT_REDIRECT_URI,
             timeout_seconds=float(_env("BOX_TIMEOUT_SECONDS", default="30") or "30"),
             file_map={str(k): str(v) for k, v in file_map.items()},
             base_path=_env("BOX_BASE_PATH", default="") or "",
+        )
+
+    @classmethod
+    def from_secrets(cls, secrets: Any) -> "BoxSourceConfig":
+        """从 `.streamlit/secrets.toml` / `st.secrets` 读取；mapping 优先，再回退环境变量；不打印 secret。"""
+        file_map_json = _secret(secrets, "BOX_FILE_MAP_JSON", "BOX_FILE_MAP", default="{}") or "{}"
+        try:
+            file_map = json.loads(file_map_json) if isinstance(file_map_json, str) else file_map_json
+            if not isinstance(file_map, dict):
+                file_map = {}
+        except json.JSONDecodeError:
+            file_map = {}
+
+        timeout = _secret(secrets, "BOX_TIMEOUT_SECONDS", default="30") or "30"
+        root_folder_id = _secret(secrets, "BOX_ROOT_FOLDER_ID", "box_root_folder_id", default=BOX_ROOT_FOLDER_ID)
+        return cls(
+            access_token=_secret(secrets, "BOX_ACCESS_TOKEN", "BOX_BEARER_TOKEN", "box_access_token"),
+            client_id=_secret(secrets, "BOX_CLIENT_ID", "box_client_id"),
+            client_secret=_secret(secrets, "BOX_CLIENT_SECRET", "box_client_secret"),
+            refresh_token=_secret(secrets, "BOX_REFRESH_TOKEN", "box_refresh_token"),
+            root_folder_id=str(root_folder_id or BOX_ROOT_FOLDER_ID),
+            api_base_url=str(_secret(secrets, "BOX_API_BASE_URL", default=BOX_API_BASE_URL) or BOX_API_BASE_URL),
+            oauth_token_url=str(_secret(secrets, "BOX_OAUTH_TOKEN_URL", default=BOX_OAUTH_TOKEN_URL) or BOX_OAUTH_TOKEN_URL),
+            oauth_authorize_url=str(_secret(secrets, "BOX_OAUTH_AUTHORIZE_URL", default=BOX_OAUTH_AUTHORIZE_URL) or BOX_OAUTH_AUTHORIZE_URL),
+            redirect_uri=str(_secret(secrets, "BOX_REDIRECT_URI", default=BOX_DEFAULT_REDIRECT_URI) or BOX_DEFAULT_REDIRECT_URI),
+            timeout_seconds=float(timeout),
+            file_map={str(k): str(v) for k, v in file_map.items()},
+            base_path=str(_secret(secrets, "BOX_BASE_PATH", default="") or ""),
         )
 
 
@@ -102,6 +150,7 @@ class BoxApiSource:
         api_base_url: str | None = None,
         oauth_token_url: str | None = None,
         oauth_authorize_url: str | None = None,
+        redirect_uri: str | None = None,
         timeout_seconds: float | None = None,
         file_map: dict[str, str] | None = None,
         base_path: str = "",
@@ -117,6 +166,7 @@ class BoxApiSource:
         self.api_base_url = (api_base_url if api_base_url is not None else cfg.api_base_url or BOX_API_BASE_URL).rstrip("/")
         self.oauth_token_url = oauth_token_url if oauth_token_url is not None else (cfg.oauth_token_url or BOX_OAUTH_TOKEN_URL)
         self.oauth_authorize_url = oauth_authorize_url if oauth_authorize_url is not None else (cfg.oauth_authorize_url or BOX_OAUTH_AUTHORIZE_URL)
+        self.redirect_uri = redirect_uri if redirect_uri is not None else (cfg.redirect_uri or BOX_DEFAULT_REDIRECT_URI)
         self.timeout_seconds = timeout_seconds if timeout_seconds is not None else cfg.timeout_seconds
         self.file_map = {self._norm(k): v for k, v in (file_map or cfg.file_map or {}).items()}
         self.base_path = self._norm(base_path or cfg.base_path or "")
@@ -129,27 +179,45 @@ class BoxApiSource:
         """从 BOX_* 环境变量构造；不提交 secrets。"""
         return cls(config=BoxSourceConfig.from_env(), session=session)
 
+    @classmethod
+    def from_streamlit(
+        cls,
+        secrets: Any | None = None,
+        session: requests.Session | Any | None = None,
+    ) -> "BoxApiSource":
+        """从 `.streamlit/secrets.toml` / `st.secrets` 构造；测试环境可先放 placeholder，后替换为可用 secret。"""
+        if secrets is None:
+            import streamlit as st
+
+            secrets = st.secrets
+        return cls(config=BoxSourceConfig.from_secrets(secrets), session=session)
+
+    @classmethod
+    def from_secrets(cls, secrets: Any, session: requests.Session | Any | None = None) -> "BoxApiSource":
+        """从 mapping 构造；不要求环境变量；不打印 secret。"""
+        return cls(config=BoxSourceConfig.from_secrets(secrets), session=session)
+
     # ------------------------- OAuth 地址格式 -------------------------
-    def build_authorize_url(self, *, redirect_uri: str, state: str | None = None) -> str:
-        """参考 Box OAuth authorize URL；不含 secret；client_id 由调用方配置。"""
+    def build_authorize_url(self, *, redirect_uri: str | None = None, state: str | None = None) -> str:
+        """参考 Box OAuth authorize URL；不含 secret；redirect_uri 可从 `.streamlit/secrets.toml` 读取。"""
         query = {
             "response_type": "code",
             "client_id": self.client_id or "",
-            "redirect_uri": redirect_uri,
+            "redirect_uri": redirect_uri or self.redirect_uri,
         }
         if state is not None:
             query["state"] = state
         return f"{self.oauth_authorize_url}?{urlencode(query)}"
 
-    def exchange_authorization_code(self, *, code: str, redirect_uri: str) -> dict[str, Any]:
-        """POST /oauth2/token grant_type=authorization_code；返回 token 响应；不打印 secret。"""
+    def exchange_authorization_code(self, *, code: str, redirect_uri: str | None = None) -> dict[str, Any]:
+        """POST /oauth2/token grant_type=authorization_code；redirect_uri 可从配置读取；返回 token 响应；不打印 secret。"""
         return self._post_oauth_token(
             {
                 "grant_type": "authorization_code",
                 "client_id": self.client_id or "",
                 "client_secret": self.client_secret or "",
                 "code": code,
-                "redirect_uri": redirect_uri,
+                "redirect_uri": redirect_uri or self.redirect_uri,
             }
         )
 

@@ -104,6 +104,29 @@ def test_box_oauth_url_formats_and_refresh_token():
     assert "CSECRET" not in src.cache_key
 
 
+def test_box_config_from_streamlit_secrets_file_format():
+    # `.streamlit/secrets.toml` / `st.secrets` 字段；不是 env；不输出 secret。
+    secrets = {
+        "BOX_ACCESS_TOKEN": "LOCAL_TOKEN",
+        "BOX_CLIENT_ID": "LOCAL_CID",
+        "BOX_CLIENT_SECRET": "LOCAL_CSECRET",
+        "BOX_REFRESH_TOKEN": "LOCAL_RTOKEN",
+        "BOX_ROOT_FOLDER_ID": "50100799342",
+        "BOX_REDIRECT_URI": "https://app.box.com",
+        "BOX_OAUTH_TOKEN_URL": "https://api.box.com/oauth2/token",
+        "BOX_OAUTH_AUTHORIZE_URL": "https://account.box.com/api/oauth2/authorize",
+        "BOX_API_BASE_URL": "https://api.box.com/2.0",
+        "BOX_FILE_MAP_JSON": '{"test_data.csv":"123"}',
+    }
+    src = BoxApiSource.from_secrets(secrets, session=FakeSession())
+    assert src.access_token == "LOCAL_TOKEN"
+    assert src.root_folder_id == "50100799342"
+    assert src.file_map["test_data.csv"] == "123"
+    assert src.redirect_uri == "https://app.box.com"
+    assert "LOCAL_TOKEN" not in src.cache_key
+    assert "LOCAL_CSECRET" not in src.describe().location
+
+
 def test_box_config_from_env_and_no_secret_in_describe(monkeypatch):
     # 环境变量配置；describe/cache_key 不泄露 token/secret。
     monkeypatch.setenv("BOX_ACCESS_TOKEN", "ENV_TOKEN")

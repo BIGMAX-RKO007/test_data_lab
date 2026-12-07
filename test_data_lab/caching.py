@@ -40,10 +40,10 @@ def make_source(
 
 
 def make_box_source(**box_kwargs: Any) -> BoxApiSource:
-    """构造 BoxApiSource；secrets 由参数/env 注入，不提交、不输出。"""
+    """构造 BoxApiSource；默认读取 `.streamlit/secrets.toml` / `st.secrets`；也可参数/env 注入；不提交、不输出。"""
     if box_kwargs:
         return BoxApiSource(**box_kwargs)
-    return BoxApiSource.from_env()
+    return BoxApiSource.from_streamlit(st.secrets)
 
 
 @st.cache_resource(show_spinner=False)
@@ -61,23 +61,25 @@ def cached_read_bytes(name: str, stage: str, sis: bool, kind: str | None = None)
 @st.cache_data(ttl=TTL, show_spinner=False)
 def cached_box_read_bytes(
     name: str,
-    root_folder_id: str = "0",
-    file_map_json: str = "{}",
+    root_folder_id: str | None = None,
+    file_map_json: str | None = None,
     base_path: str = "",
 ) -> bytes:
-    """缓存 Box source 取数；token/client_secret 从 env 读取，不进 cache key、不输出。"""
-    import json
-
-    try:
-        file_map = json.loads(file_map_json or "{}")
-        if not isinstance(file_map, dict):
-            file_map = {}
-    except json.JSONDecodeError:
-        file_map = {}
-
-    source = BoxApiSource.from_env()
+    """缓存 Box source 取数；token/client_secret 从 st.secrets/env 读取，不进 cache key、不输出。"""
+    source = BoxApiSource.from_streamlit(st.secrets)
     source.root_folder_id = root_folder_id or source.root_folder_id
-    source.file_map = {str(k): str(v) for k, v in file_map.items()}
+
+    if file_map_json is not None:
+        import json
+
+        try:
+            file_map = json.loads(file_map_json or "{}")
+            if not isinstance(file_map, dict):
+                file_map = {}
+        except json.JSONDecodeError:
+            file_map = {}
+        source.file_map = {source._norm(str(k)): str(v) for k, v in file_map.items()}
+
     source.base_path = base_path or source.base_path
     return source.read_bytes(name)
 
