@@ -20,6 +20,7 @@ from __future__ import annotations
 import json
 import os
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Any
 from urllib.parse import urlencode
 
@@ -36,10 +37,36 @@ BOX_DEFAULT_FIELDS = "id,name,type,size,modified_at,sha1"
 BOX_ROOT_FOLDER_ID = "0"
 
 
+def _dotenv_values() -> dict[str, str]:
+    """读取项目 `.env`；`.env` 不过滤；简单 KEY=VALUE；不打印值；不覆盖真实环境变量。"""
+    candidates = [Path.cwd() / ".env", Path(__file__).resolve().parents[2] / ".env"]
+    values: dict[str, str] = {}
+    for path in candidates:
+        try:
+            if not path.is_file():
+                continue
+            for line in path.read_text(encoding="utf-8").splitlines():
+                stripped = line.strip()
+                if not stripped or stripped.startswith("#") or "=" not in stripped:
+                    continue
+                key, value = stripped.split("=", 1)
+                key = key.strip()
+                value = value.strip().strip('"').strip("'")
+                if key:
+                    values[key] = value
+        except OSError:
+            continue
+    return values
+
+
 def _env(*names: str, default: str | None = None) -> str | None:
-    """读取环境变量；不打印值。"""
+    """读取环境变量；不打印值；环境变量优先，其次 `.env`。"""
+    dotenv = _dotenv_values()
     for name in names:
         value = os.environ.get(name)
+        if value:
+            return value
+        value = dotenv.get(name)
         if value:
             return value
     return default
@@ -55,8 +82,12 @@ def _secret(mapping: Any, *names: str, default: Any = None) -> Any:
                     return value
         except (TypeError, KeyError):
             pass
+    dotenv = _dotenv_values()
     for name in names:
         value = os.environ.get(name)
+        if value:
+            return value
+        value = dotenv.get(name)
         if value:
             return value
     return default

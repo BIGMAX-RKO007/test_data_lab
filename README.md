@@ -358,7 +358,7 @@ uvx --python C:\Users\FX\AppData\Local\mise\installs\python\3.12.15\python.exe `
 - `get_active_session()`；**不写 token**；`SnowflakeFile` **不落盘**；
 - `SnowflakeFile` 失败可 `session.file.get_stream`；
 - `st.connection("snowflake", type="snowflake")` 可用，本项目 source 层不强绑；
-- `.streamlit/secrets.toml` 本地 only；**SiS 不需要 token**；
+- `.streamlit/secrets.toml` 本地 only；**SiS 不需要 token**；**`.env` 不过滤**，提交的是空 placeholder；**不提交真实 secret**；Box source 会读 `st.secrets` + 环境变量 + `.env`；
 - `snowflake.sleep` SiS 15；本地 warning 可忽略；
 - `st.pdf`/`st.iframe`；`pypdfium2` 失败降级，不崩；
 - `PUT AUTO_COMPRESS=FALSE`；`test_data.files/*` 保留；`ALTER STAGE ... REFRESH`；
