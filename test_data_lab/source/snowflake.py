@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+import io
 from typing import Any
 
 from ..errors import SourceError
 from ..model import RawFile, SourceInfo
+from .local import _safe_relative_name
 
 try:
     # SiS：复用当前用户 Snowflake session；本地没装 Snowpark 时降级 None。
@@ -25,6 +27,20 @@ def normalize_stage(value: str) -> str:
 def stage_join(stage: str, rel: str) -> str:
     """拼 SnowflakeFile 可读取的 @stage/path。"""
     return f"{normalize_stage(stage)}/{rel.lstrip('/')}"
+
+
+def _relative_stage_name(raw_name: str, stage: str) -> str:
+    """Best-effort conversion from Snowflake LIST names to Stage-relative paths."""
+    name = raw_name.replace("\\", "/").strip()
+    normalized_stage = normalize_stage(stage)[1:].strip("/")
+    short_stage = normalized_stage.split(".")[-1]
+    prefixes = [normalize_stage(stage), normalized_stage, short_stage, f"@{normalized_stage}", f"@{short_stage}"]
+    lowered = name.lower()
+    for prefix in prefixes:
+        prefix = prefix.rstrip("/")
+        if lowered.startswith(prefix.lower() + "/"):
+            return name[len(prefix) + 1 :]
+    return name.lstrip("@").lstrip("/") if name.lower().startswith(("@" + normalized_stage.lower() + "/", normalized_stage.lower() + "/")) else name
 
 
 def detect_sis_session() -> Any | None:
@@ -73,7 +89,7 @@ class SnowflakeStageSource:
         return self.read_bytes(name)
 
     def list_files(self) -> list[RawFile]:
-        """用 Snowflake LIST 列出 Stage 文件。"""
+        """用 Snowflake LIST 列出 Stage 文件，并尽量转换为相对路径。"""
         if self.session is None:
             return []
         try:
@@ -84,21 +100,45 @@ class SnowflakeStageSource:
                 return []
             size_col = cols.get("size")
             mod_col = cols.get("last_modified")
+            checksum_col = cols.get("md5") or cols.get("checksum")
             out: list[RawFile] = []
             for _, row in df.iterrows():
-                name = str(row[name_col])
-                if name.endswith("/"):
+                raw_name = str(row[name_col])
+                if raw_name.endswith("/"):
                     continue
+                checksum = ""
+                if checksum_col is not None:
+                    value = row[checksum_col]
+                    checksum = str(value) if value == value and value is not None else ""
                 out.append(
                     RawFile(
-                        name=name,
+                        name=_relative_stage_name(raw_name, self.stage),
                         size=int(row[size_col]) if size_col is not None and row[size_col] == row[size_col] else 0,
                         last_modified=str(row[mod_col]) if mod_col is not None else "",
+                        checksum=checksum,
+                        checksum_algorithm="md5" if checksum else "",
                     )
                 )
             return sorted(out, key=lambda f: f.name)
         except Exception as exc:
             raise SourceError(f"cannot LIST {self.stage}: {exc}") from exc
+
+    def upload_bytes(self, name: str, data: bytes) -> None:
+        """Upload bytes to a relative Stage path without auto-compression; overwrite existing files."""
+        if self.session is None:
+            raise SourceError("Snowflake upload requires an active Snowflake session")
+        safe_name = _safe_relative_name(name)
+        target = stage_join(self.stage, safe_name)
+        try:
+            file_operation = self.session.file
+            put_stream = getattr(file_operation, "put_stream", None)
+            if put_stream is None:
+                raise SourceError("Snowflake session.file.put_stream is not available")
+            put_stream(io.BytesIO(data), target, auto_compress=False, overwrite=True)
+        except SourceError:
+            raise
+        except Exception as exc:
+            raise SourceError(f"cannot upload stage file {target}: {exc}") from exc
 
     def describe(self) -> SourceInfo:
         return SourceInfo(kind="snowflake_stage", location=self.stage, sis=self.sis)

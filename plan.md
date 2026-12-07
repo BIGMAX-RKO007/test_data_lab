@@ -1,77 +1,156 @@
-# Test Data Lab — 整洁架构（Clean Architecture）重构施工蓝图（`plan.md`）
+# Test Data Lab — Clean Architecture Refactor Plan / Current Blueprint
 
-> **状态**：**设计已升级**：正式采用**整洁架构（Clean Architecture） / 领域分层原则**进行全代码重构。彻底实现依赖倒置与职责分离。
+> **Branch**: `feature/sync-management-and-dashboard`.
 >
-> **项目**：`C:\Users\FX\Projects\test_data_lab`（本地分支 `feature/sync-management-and-dashboard`）。
+> **Goal**: two independently understandable modules sharing one Snowflake Stage source of truth:
+>
+> 1. **Management / Control Plane** — Box remote metadata vs Stage metadata; show added / modified / unchanged / stage-only; explicitly sync changed remote files to Stage.
+> 2. **Pure Display / Data Plane** — read Stage / local `data/`; parse + render CSV / Excel / PDF / Excel-HTML; no Box reads; no sync side effects.
 
 ---
 
-## 0. 核心架构设计与层级职责
-
-本项目针对非结构化数据（CSV, Excel, PDF, HTML）的多格式同步、比对与解析展示，划分为以下 5 个同心圆/分层模块：
-
-1. **`domain/`（核心领域与模型层）**
-   * **职责**：最核心层。定义稳定的中间数据模型（`Table`, `CsvDoc`, `Sheet`, `ExcelDoc`, `PdfDoc`, `HtmlDoc` 等）与领域异常。**零外部依赖**（不碰 Streamlit、不碰 I/O、不碰 API）。
-2. **`application/`（应用用例与业务逻辑层）**
-   * **职责**：编排核心业务流程。例如 `SyncUseCase`：协调 Box 网盘远端元数据与 Snowflake Stage 现状的 **Diff 差异比对**，并执行按需同步覆盖。
-3. **`infrastructure/`（基础设施与网关层）**
-   * **职责**：对接外部世界与存储介质。
-   * **组件**：`box_gateway.py`（Box REST API 适配）、`stage_gateway.py`（Snowflake Stage / 本地目录读取适配）、`caching.py`（缓存收敛）。
-4. **`transform/`（纯函数解析管道）**
-   * **职责**：纯数据处理服务。负责将基础设施层读到的原始字节（bytes）清洗、解码、解析为 `domain/` 定义的模型。**100% 纯函数，无 I/O，极易单测**。
-5. **`presentation/` & `app.py`（表现层与应用装配）**
-   * **职责**：UI 与交互编排。
-   * **面板 A（同步运维管理面）**：展示 Box vs Stage 差异并触发同步。
-   * **面板 B（数据观测台）**：流经 `infrastructure → transform → presentation`，多格式展示与一致性校验。
-
----
-
-## 1. 目标目录结构（整洁架构规范）
+## Current implemented structure
 
 ```text
 test_data_lab/
-├── streamlit_app.py              # 【Frameworks】薄入口 (main_file 不变)
-├── app.py                        # 【Interface Adapters】App Wiring 与双面板编排
-├── settings.py                   # 全局常量与配置
-├── plan.md                       # 架构计划（本文档）
-├── README.md                     # 项目说明
+├── streamlit_app.py
+├── app.py                         # thin wiring; top tabs: sync management + Stage display
+├── settings.py
+├── README.md
+├── plan.md
 │
-├── test_data_lab/                # 可导入包；SiS artifacts 包含
-│   ├── __init__.py
-│   │
-│   ├── domain/                   # 【Core / Entities】核心领域与模型层 (零依赖)
-│   │   ├── __init__.py
-│   │   ├── model.py              # 稳定中间数据模型
-│   │   └── errors.py             # 领域异常定义
-│   │
-│   ├── application/              # 【Use Cases】应用用例/业务逻辑层
-│   │   ├── __init__.py
-│   │   └── sync_use_case.py      # 同步用例：Box 元数据 vs Stage 元数据 Diff 与同步控制
-│   │
-│   ├── infrastructure/           # 【Interface Adapters / Gateways】基础设施层
-│   │   ├── __init__.py
-│   │   ├── box_gateway.py        # Box REST API 网关
-│   │   ├── stage_gateway.py      # Snowflake Stage / 本地存储网关
-│   │   └── caching.py            # st.cache_data / st.cache_resource 缓存
-│   │
-│   ├── presentation/             # 【UI Components】表现与展示层
-│   │   ├── __init__.py
-│   │   ├── tabs.py               # 业务 Tab 展示
-│   │   └── pdf_view.py           # PDF 预览组件
-│   │
-│   └── transform/                # 【Domain Services】纯函数数据解析管道
-│       ├── __init__.py
-│       ├── decode.py             # 乱码探测与解码
-│       ├── tables.py             # 表格分节与对齐
-│       ├── csv.py                # CSV 解析
-│       ├── excel.py              # Excel 解析
-│       ├── pdf.py                # PDF 文本解析
-│       ├── pdf_render.py         # pypdfium2 页面渲染
-│       └── html.py               # Excel-HTML 解析
+├── test_data_lab/
+│   ├── application/
+│   │   └── sync_use_case.py       # SyncUseCase / SyncDiff / SyncResult / FileChange
+│   ├── domain/
+│   │   ├── model.py               # emerging clean domain models
+│   │   └── errors.py              # emerging domain errors
+│   ├── model.py                   # active stable model; RawFile checksum metadata
+│   ├── source/                    # concrete infrastructure adapters
+│   │   ├── base.py
+│   │   ├── box.py                 # Box API recursive metadata + content; remote `sha1`
+│   │   ├── local.py               # local read + safe upload (local/test destination)
+│   │   └── snowflake.py           # Stage LIST + read + `put_stream`; name normalization
+│   ├── transform/                 # pure functions only; no st.*; no I/O
+│   ├── presentation/
+│   │   ├── sync_panel.py          # Management UI: scan diff → explicit confirm
+│   │   └── stage_dashboard.py     # Pure Display UI
+│   └── view/                      # rendering components for CSV / Excel / PDF / HTML / overview
 │
-├── tests/                        # 单元测试与 AppTest
-├── .github/workflows/ci.yml      # CI 流水线
-├── .streamlit/                   # config.toml 与 secrets.toml.example
-├── snowflake.yml                 # SiS 部署配置（需包含 domain/, application/, infrastructure/, presentation/, transform/）
-└── pyproject.toml                # 依赖声明
+└── tests/
+    ├── test_sync_use_case.py
+    ├── test_sync_panel.py
+    ├── test_snowflake_stage_repository.py
+    └── ... existing source / transform / app / Box tests
 ```
+
+`infrastructure/` is reserved but concrete adapters currently live in `source/`; no duplicate rename is forced. Legacy `source→transform→view` remains inside Pure Display; `apply sync` is separate. `domain/` exists but full production model migration is not required for this refactor.
+
+---
+
+## Module A — Management
+
+**Name**: `render_sync_management`.
+**Application**: `SyncUseCase`.
+**Remote repository protocol**: `list_files`, `read_bytes`. Box `BoxApiSource`.
+**Stage repository protocol**: `list_files`, `read_bytes`, `upload_bytes`. Snowflake `SnowflakeStageSource`; `LocalDirSource` for local tests.
+
+### Two-step user flow
+
+1. **Scan** — call `SyncUseCase.scan_changes()`; no writes.
+   * list remote recursively; list Stage; normalize relative names.
+   * group remote files into `added`, `modified`, `unchanged`; Stage-only into `stage_only`.
+   * render file name, size, modified time, checksum/reason.
+2. **Confirm** — call `SyncUseCase.sync_files(diff.changed_names)`; no implicit scan side effects; `sync_changed()` = scan + sync convenience.
+   * read remote bytes; `stage_repo.upload_bytes(name, data)`.
+   * preserve nested `test_data.files/*`.
+   * return `synced` + per-file `failed(name,error_type,message)`; **nothing silently swallowed**.
+   * **no deletion** of Stage-only files; no remote deletion tracking.
+
+### Metadata comparison
+
+Ordered checks:
+
+1. remote name absent → `added`.
+2. sizes differ → `modified`.
+3. verified checksum:
+   * Box remote `checksum=sha1`, `checksum_algorithm=sha1`.
+   * compute **SHA1 over current Stage bytes**; match → `unchanged`, mismatch → `modified`.
+   * if shared checksum + algorithm are available, compare.
+4. fallback to `last_modified` when checksum cannot be verified; remote newer / differing mtime according to available timestamps → `modified`, else `unchanged`.
+5. report `stage_only`; no inferred remote deletion.
+
+No secrets are rendered. No output claims checksum verification when only size/mtime fallback was used.
+
+### Upload
+
+```python
+session.file.put_stream(
+    io.BytesIO(data),
+    stage_join(stage, safe_relative_name),
+    auto_compress=False,
+    overwrite=True,
+)
+```
+
+Target `@DB.SCHEMA.STAGE/relative/path`. Local test upload uses safe paths under `data/`. Reject absolute paths / `..`. Do not require local disk in SiS.
+
+---
+
+## Module B — Pure Display
+
+**Name**: `render_stage_dashboard`.
+**Input**: `stage`, `is_sis` only. Stage name selection remains shared app wiring.
+**Only reads** Snowflake Stage (`SnowflakeFile`, fallback `session.file.get_stream`) or local `data/`.
+**Never reads Box; never calls `SyncUseCase`.**
+
+Flow:
+
+```text
+source raw bytes + assets
+      → transform pure functions
+      → stable model
+      → view st.* rendering
+```
+
+Tabs: **总览 / CSV / Excel / PDF / HTML**. Existing rendering and checks preserved. Cache uses existing `st.cache_data(ttl=300)`. Sync can call `st.cache_data.clear()`. Cache clearing + rerun reloads Stage.
+
+---
+
+## Environment
+
+* **Local**: `LocalDirSource(DATA_DIR)`, Box → local sync only as test; Pure Display reads local `data/`.
+* **SiS Container Runtime**: `SnowflakeStageSource(stage, session=get_active_session(), sis=True)`; Box → Snowflake Stage; Pure Display reads Stage. `main_file=streamlit_app.py`; artifact `test_data_lab/`; no secrets artifacts.
+* **Box secrets**: `.streamlit/secrets.toml` local only / SiS secrets; fields `BOX_ACCESS_TOKEN` or `BOX_CLIENT_ID`, `BOX_CLIENT_SECRET`, `BOX_REFRESH_TOKEN`; `BOX_ROOT_FOLDER_ID`, `BOX_FILE_MAP_JSON`, `BOX_OAUTH_TOKEN_URL`, `BOX_API_BASE_URL`. Never print secrets.
+* **Snowflake network**: default no arbitrary internet. Box requires Snowflake External Network Access / Egress integration for `api.box.com` (and Box OAuth endpoint if used), plus `GRANT`s. Not created by app.
+* **Snowflake Stage grants**: read + write on target stage; database/schema usage. `PUT AUTO_COMPRESS=FALSE` patterns apply to Snowsight/CLI uploads; app `put_stream` uses `auto_compress=False`; `ALTER STAGE ... REFRESH` can refresh directory metadata where required.
+* **Python / SiS**: `~=3.11.0`; local 3.12 development; Streamlit + `requests`, `pandas`, `openpyxl`, `pypdf`, `pypdfium2`, `streamlit[snowflake]`.
+
+---
+
+## Verification
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe -m compileall -q streamlit_app.py app.py settings.py test_data_lab tests
+```
+
+Required regression coverage:
+
+* added / modified / unchanged / stage_only.
+* size, mtime, SHA1 match / mismatch, no false checksum match.
+* only changed names synced; Stage-only not deleted; remote read name accuracy.
+* per-file failure; no silent `pass`.
+* nested `test_data.files/*`; path traversal rejected.
+* Snowflake `LIST` name normalization; `put_stream` flags; checksum metadata when available.
+* Pure Display no Box / no sync; existing CSV / Excel / PDF / HTML output + missing asset handling + app smoke tests.
+* existing Box tests + secrets safety remain green.
+
+---
+
+## Non-goals
+
+* No Flink runtime; no DDD overkill; no full rename from `source→transform→view` to a new framework; no `st.source/st.transform/st.view`.
+* No remote-file deletion; no stage-only removal; no hidden auto-sync on rendering.
+* No arbitrary internet claim; Snowflake external network access + grants must be configured.
+* No secrets in git / artifacts / logs / cache keys.

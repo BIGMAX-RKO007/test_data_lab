@@ -26,7 +26,7 @@ class FakeSession:
         self.folder_payload = {
             "total_count": 1,
             "entries": [
-                {"type": "file", "id": "123", "name": "test_data.csv", "size": 10, "modified_at": "2026"},
+                {"type": "file", "id": "123", "name": "test_data.csv", "size": 10, "modified_at": "2026", "sha1": "abc123"},
             ],
         }
         self.token_payload = {"access_token": "NEW_ACCESS_TOKEN", "refresh_token": "NEW_REFRESH_TOKEN"}
@@ -60,6 +60,8 @@ def test_box_folder_items_format_and_list_files():
     src = BoxApiSource(access_token="TOKEN", session=session)
     files = src.list_files()
     assert files[0].name == "test_data.csv"
+    assert files[0].checksum == "abc123"
+    assert files[0].checksum_algorithm == "sha1"
     call = session.get_calls[-1]
     assert call["url"] == "https://api.box.com/2.0/folders/0/items"
     assert "id" in call["params"]["fields"]

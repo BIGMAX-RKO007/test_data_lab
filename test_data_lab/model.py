@@ -110,6 +110,8 @@ class RawFile:
     name: str
     size: int = 0
     last_modified: str = ""
+    checksum: str = ""
+    checksum_algorithm: str = ""
 
 
 @dataclass(frozen=True)

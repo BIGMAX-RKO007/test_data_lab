@@ -1,59 +1,119 @@
 # Test Data Lab · 非结构化数据同步与实验台
 
-`test_data_lab` 是一个基于 **Clean Architecture（整洁架构）** 设计的非结构化数据管理与可视化系统。它通过 **Streamlit** 实现对 **CSV / Excel / PDF / Excel-HTML** 四种格式数据的**同步管理、解析比对和还原展示**。
+`test_data_lab` 面向 **CSV / Excel / PDF / Excel-HTML** 等非结构化文件，提供两个清晰分离的 Streamlit 模块：
 
-### 核心理念：双面解耦架构
-
-1.  **控制面 (Control Plane) - 外部同步管理**：
-    *   **Repository (仓储层)**：连接 Box API 监控远端文件变动。
-    *   **Sync Management (运维管理)**：将远端元数据与 Snowflake Stage 现状进行 **Diff 比对**，支持按需、手动触发增量同步。
-2.  **数据面 (Data Plane) - 展示与观测台**：
-    *   **Infrastructure & Source (基础设施)**：高效读取 Snowflake Stage（或本地 `data/`）中的原始文件资产。
-    *   **Transform (纯函数管道)**：将原始字节流解析、还原为结构化模型。
-    *   **Presentation (可视化)**：对比不同格式下的还原差异，作为数据同步的“验钞机”。
+1. **外部元数据对比与同步管理（Management / Control Plane）**
+   * Box API 远端元数据 vs Snowflake Stage（本地开发时 vs `data/`）现状。
+   * 输出 **新增 added**、**修改 modified**、**无变化 unchanged**、**Stage 独有 stage_only**。
+   * **先扫描差异，再由用户确认**；仅上传新增/修改文件；不自动删除 Stage 独有文件。
+2. **Stage 数据展示（Pure Display / Data Plane）**
+   * 只读取 Snowflake Stage / 本地 `data/`。
+   * `source → transform → view`：读取原始字节 → 纯函数解析 → 渲染；**不连接 Box，不执行同步，不隐式读取外部元数据**。
 
 ---
 
-## 1. 架构设计：**Clean Architecture (整洁架构)**
-
-项目遵循同心圆依赖原则：内层不依赖外层，核心领域逻辑与外部技术栈彻底解耦。
+## 架构
 
 ```text
-[ Presentation / UI ] ──▶ [ Application / Use Cases ] ──▶ [ Domain / Models ]
-         │                          │                          ▲
-         │                          ▼                          │
-         └──────────────────▶ [ Infrastructure / Gateways ] ───┘
-```
+[ Streamlit Presentation ]
+  ├── render_sync_management      → Application SyncUseCase → Box Remote Repository + Stage Repository
+  └── render_stage_dashboard     → Source Stage/Local → Transform → View
 
-### 层级定义
-
-*   **Domain (核心领域层)**：`test_data_lab/domain/`。定义稳定的中间模型与异常，**零依赖**。
-*   **Application (应用用例层)**：`test_data_lab/application/`。编排业务流程（如 `SyncUseCase` 进行元数据比对与同步控制）。
-*   **Infrastructure (基础设施层)**：`test_data_lab/infrastructure/`。对接 Box API 网关、Snowflake Stage 适配器、缓存机制。
-*   **Transform (数据解析管道)**：`test_data_lab/transform/`。**100% 纯函数**，负责将原始 bytes 解析为 Domain 模型。
-*   **Presentation (表现层)**：`test_data_lab/presentation/` 与 `app.py`。负责 UI 组件渲染、双面板编排与用户交互。
-
----
-
-## 2. 目录结构
-
-```text
 test_data_lab/
-├── streamlit_app.py              # 【Frameworks】最外层薄入口 (main_file)
-├── app.py                        # 【Interface Adapters】App Wiring：编排同步管理面板 + 展示观测台
-├── settings.py                   # 全局配置与常量
-├── plan.md                       # 架构施工蓝图
-├── README.md                     # 本文档
-│
-├── test_data_lab/                # 核心源码包
-│   ├── domain/                   # 领域与模型层 (model.py, errors.py)
-│   ├── application/              # 业务逻辑层 (sync_use_case.py)
-│   ├── infrastructure/           # 基础设施层 (box_gateway.py, stage_gateway.py, caching.py)
-│   ├── transform/                # 纯函数数据解析管道 (csv, excel, pdf, html...)
-│   ├── presentation/             # 表现与展示层 (tabs.py, pdf_view.py)
-│   └── source/                   # 【兼容层】读取适配器 (local.py, snowflake.py)
-│
-├── tests/                        # 单元测试与 Streamlit AppTest
-├── snowflake.yml                 # SiS 部署清单
-└── pyproject.toml                # 依赖与打包配置
+├── app.py                        # thin Streamlit wiring; two top-level tabs
+├── application/
+│   └── sync_use_case.py          # metadata diff + sync orchestration; no Streamlit
+├── domain/                       # core models/errors; incremental migration
+├── infrastructure/               # reserved; concrete adapters currently in source/
+├── presentation/
+│   ├── sync_panel.py             # management UI
+│   └── stage_dashboard.py        # pure Stage data display UI
+├── source/                       # infrastructure adapters
+│   ├── base.py
+│   ├── local.py                  # local data; test/local destination; path-safe upload
+│   ├── snowflake.py              # Snowflake Stage list/read + put_stream upload
+│   └── box.py                    # Box API recursive list + read; remote metadata incl. sha1
+├── transform/                    # pure parsing/render prep; no st.*; no I/O
+├── view/                         # rendering components for Stage data
+└── model.py                      # stable intermediate model incl. checksum metadata
 ```
+
+### Sync matching rules
+
+* Match relative names (`test_data.files/...` included); normalize `\` / `/`.
+* `added`: remote name absent in Stage.
+* `modified`: remote/Stage size differs; or remote **SHA1** checksum differs from checksum computed from Stage bytes; or other verifiable checksum differs; or modification time appears newer / differs when checksum cannot be verified.
+* `unchanged`: no detectable difference; verified SHA1 match takes priority over mtime.
+* `stage_only`: Stage name absent remotely; reported, **not removed**.
+* Checksum cannot be verified → fall back to available metadata; no false checksum equality claim.
+
+### Sync write rules
+
+* Only names returned in `added + modified` are passed to `sync_files`.
+* `upload_bytes` writes remote bytes to Stage; Snowflake uses `session.file.put_stream(..., auto_compress=False, overwrite=True)`.
+* Nested `test_data.files/*` assets are supported; path traversal is rejected.
+* Per-file failures are returned in `SyncResult.failed`; one failed file does not silently discard other results.
+* Streamlit caches are cleared after at least one file is synced.
+
+---
+
+## UI
+
+Top-level tabs:
+
+* **外部元数据同步管理**
+  1. `扫描 Box 与 Stage 元数据差异`
+  2. `确认同步新增/修改到目标 Stage` (disabled until changed items exist)
+  * Shows added/modified/unchanged/stage-only details; result reports synced + failed.
+* **Stage 数据展示**
+  * Existing **总览 / CSV / Excel / PDF / HTML** tabs.
+  * CSV + Excel consistency; UTF-8 BOM; section markers; embedded image/chart info; PDF rendering + fallback; Big5 HTML + asset inlining.
+  * This module does not sync or read Box.
+
+---
+
+## Local development
+
+```powershell
+cd C:\Users\FX\Projects\test_data_lab
+.\.venv\Scripts\python.exe -m streamlit run streamlit_app.py
+```
+
+* Local source: `data/`.
+* Local scan/sync destination: `data/` (for testing); production destination: Snowflake Stage.
+* No Snowflake account is required for pure local display of existing `data/`.
+
+### Box secrets (never commit real values)
+
+`.streamlit/secrets.toml` (local only, git-ignored) or SiS secrets. Example fields: see `.streamlit/secrets.toml.example`.
+
+```toml
+BOX_ACCESS_TOKEN = ""
+# or BOX_CLIENT_ID / BOX_CLIENT_SECRET / BOX_REFRESH_TOKEN
+BOX_ROOT_FOLDER_ID = "0"
+BOX_FILE_MAP_JSON = "{}"
+```
+
+No token/client secret is printed or used in cache keys. `.env` contains placeholders only; no real secrets.
+
+---
+
+## Tests / verification
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q
+.\.venv\Scripts\python.exe -m compileall -q streamlit_app.py app.py settings.py test_data_lab tests
+```
+
+Coverage includes SyncUseCase added/modified/unchanged/stage-only, SHA1 match/mismatch, selected sync, `sync_changed`, per-file failures, no-delete behavior, Snowflake LIST normalization, `put_stream`, path safety, app rendering, Stage display, and existing transform tests.
+
+---
+
+## Streamlit in Snowflake
+
+* `snowflake.yml` `main_file: streamlit_app.py`; artifacts include `test_data_lab/`, `app.py`, `settings.py`, `pyproject.toml`, `.streamlit/config.toml`.
+* In SiS, choose Stage name; Box → Snowflake Stage sync; then Stage display reads synced files.
+* Required stage access (current role): read + write to target Stage; Box credentials via SiS secrets.
+* **Snowflake cannot access arbitrary external internet by default.** Box API requires Snowflake **External Network Access / Egress integration** allowing `api.box.com` (and Box OAuth/upload endpoints if used); Box token endpoint shown by `BOX_OAUTH_TOKEN_URL`. This repository does not create network rules or grants.
+* No `.streamlit/secrets.toml`, `.env`, `.venv`, output, cache, `__pycache__`, real token, or secret is uploaded.
+* See `sql/setup_stage.sql`, `snowflake.yml`, `pyproject.toml`, `.streamlit/secrets.toml.example`, `plan.md`.

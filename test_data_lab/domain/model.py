@@ -91,7 +91,7 @@ class HtmlDoc:
     encoding: str
     embedded_images: int = 0
     missing_images: list[str] = field(default_factory=list)
-    missing_details: dict[str, str] = field(default_factory=list)
+    missing_details: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -109,7 +109,8 @@ class RawFile:
     name: str
     size: int = 0
     last_modified: str = ""
-    sha1: str = ""
+    checksum: str = ""
+    checksum_algorithm: str = ""
 
 
 @dataclass(frozen=True)

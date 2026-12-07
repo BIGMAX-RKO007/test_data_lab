@@ -375,6 +375,8 @@ class BoxApiSource:
                         name=rel,
                         size=int(item.get("size") or 0),
                         last_modified=str(item.get("modified_at") or ""),
+                        checksum=str(item.get("sha1") or ""),
+                        checksum_algorithm="sha1" if item.get("sha1") else "",
                     )
                 )
                 self._file_id_cache[rel] = str(item.get("id"))

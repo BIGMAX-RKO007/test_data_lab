@@ -8,6 +8,17 @@ from ..errors import SourceError
 from ..model import RawFile, SourceInfo
 
 
+def _safe_relative_name(name: str) -> str:
+    """Return a normalized relative path; reject absolute paths and traversal."""
+    normalized = name.replace("\\", "/")
+    if not normalized or normalized.startswith("/") or (len(normalized) > 1 and normalized[1] == ":"):
+        raise SourceError(f"invalid relative file name {name!r}")
+    parts = [part for part in normalized.split("/") if part not in ("", ".")]
+    if not parts or any(part == ".." for part in parts):
+        raise SourceError(f"invalid relative file name {name!r}")
+    return "/".join(parts)
+
+
 class LocalDirSource:
     """读取本地 data/；本地模式；不需要 Snowflake。"""
 
@@ -41,6 +52,20 @@ class LocalDirSource:
                 )
             )
         return out
+
+    def upload_bytes(self, name: str, data: bytes) -> None:
+        """Write bytes to root/name; reject path traversal."""
+        target_name = _safe_relative_name(name)
+        target = (self.root / target_name).resolve()
+        try:
+            target.relative_to(self.root)
+        except ValueError as exc:
+            raise SourceError(f"invalid local file name {name!r}") from exc
+        try:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(data)
+        except OSError as exc:
+            raise SourceError(f"cannot write local file {target}: {exc}") from exc
 
     def describe(self) -> SourceInfo:
         return SourceInfo(kind="local", location=str(self.root), sis=False)
