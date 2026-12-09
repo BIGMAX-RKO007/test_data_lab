@@ -1,4 +1,4 @@
-"""Presentation package."""
+"""表现层包。"""
 
 from __future__ import annotations
 

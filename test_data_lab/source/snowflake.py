@@ -13,7 +13,7 @@ try:
     # SiS：复用当前用户 Snowflake session；本地没装 Snowpark 时降级 None。
     from snowflake.snowpark.context import get_active_session
 except ImportError:
-    get_active_session = None  # type: ignore[assignment]
+    get_active_session = None  # type: ignore[assignment]  # 本地未安装 Snowpark 时降级。
 
 
 def normalize_stage(value: str) -> str:
@@ -30,7 +30,7 @@ def stage_join(stage: str, rel: str) -> str:
 
 
 def _relative_stage_name(raw_name: str, stage: str) -> str:
-    """Best-effort conversion from Snowflake LIST names to Stage-relative paths."""
+    """尽力把 Snowflake `LIST` 输出转换为 Stage 相对路径。"""
     name = raw_name.replace("\\", "/").strip()
     normalized_stage = normalize_stage(stage)[1:].strip("/")
     short_stage = normalized_stage.split(".")[-1]
@@ -57,6 +57,7 @@ class SnowflakeStageSource:
     """从 Snowflake Stage 读取原始字节，不落本地磁盘，不解析。"""
 
     def __init__(self, stage: str, session: Any | None = None, sis: bool = True) -> None:
+        """保存规范化 Stage 名、Snowflake session 和 SiS 标记。"""
         self.stage = normalize_stage(stage)
         self.session = session
         self.sis = sis
@@ -124,7 +125,7 @@ class SnowflakeStageSource:
             raise SourceError(f"cannot LIST {self.stage}: {exc}") from exc
 
     def upload_bytes(self, name: str, data: bytes) -> None:
-        """Upload bytes to a relative Stage path without auto-compression; overwrite existing files."""
+        """上传 raw bytes 到 Stage 相对路径；不压缩；覆盖同名文件。"""
         if self.session is None:
             raise SourceError("Snowflake upload requires an active Snowflake session")
         safe_name = _safe_relative_name(name)
@@ -141,8 +142,10 @@ class SnowflakeStageSource:
             raise SourceError(f"cannot upload stage file {target}: {exc}") from exc
 
     def describe(self) -> SourceInfo:
+        """返回 Snowflake Stage source 描述。"""
         return SourceInfo(kind="snowflake_stage", location=self.stage, sis=self.sis)
 
     @property
     def cache_key(self) -> str:
+        """返回 Stage 缓存 key。"""
         return f"snowflake_stage:{self.stage}"

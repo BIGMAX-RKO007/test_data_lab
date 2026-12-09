@@ -1,4 +1,4 @@
-"""Presentation smoke tests for the two-module app + diff rendering."""
+"""双模块 app + diff rendering 的表现层冒烟测试。"""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ def test_two_modules_and_diff_render_without_exception():
     assert not at.exception, [str(e.value) for e in at.exception]
     assert not at.error, [str(e.value) for e in at.error]
     tab_labels = [str(tab.label) for tab in at.tabs] if hasattr(at, "tabs") else []
-    # AppTest may expose only rendered elements; title/buttons prove wiring.
+    # AppTest 可能只暴露已渲染元素；标题 / 按钮足以证明 app wiring。
     assert any("Test Data Lab" in title.value for title in at.title)
     assert any("1. 扫描 Box 与 Stage 元数据差异" in button.label for button in at.button)
 
@@ -43,7 +43,7 @@ def test_two_modules_and_diff_render_without_exception():
 
 
 def test_local_scan_without_box_source_is_caught_and_display_stays_unaffected(monkeypatch):
-    """No Box configured / Box failure in local mode => caught warning; no exception; data tab independent."""
+    """未配置 Box / Box 失败：捕获 warning；无 exception；数据展示不受影响。"""
     from test_data_lab.errors import SourceError
     from test_data_lab.presentation import sync_panel
 

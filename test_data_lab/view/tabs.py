@@ -103,7 +103,7 @@ def render_overview(
 
 
 def render_csv(doc: CsvDoc, csv_name: str = CSV_NAME) -> None:
-    """CSV Tab。"""
+    """渲染 CSV Tab。"""
     st.subheader("CSV 解析结果")
     if doc.error:
         st.error(doc.error)
@@ -123,7 +123,7 @@ def render_csv(doc: CsvDoc, csv_name: str = CSV_NAME) -> None:
 
 
 def render_excel(doc: ExcelDoc, excel_name: str = XLSX_NAME) -> None:
-    """Excel Tab。"""
+    """渲染 Excel Tab。"""
     st.subheader("Excel 解析结果")
     sheet_names = list(doc.sheets)
     selected_sheet = st.selectbox("工作表", sheet_names, index=0)

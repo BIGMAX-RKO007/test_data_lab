@@ -1,4 +1,4 @@
-"""Clean Architecture Domain Package.
+"""整洁架构领域包。
 
 纯领域层：零外部依赖（无 Streamlit、无 I/O）。
 """

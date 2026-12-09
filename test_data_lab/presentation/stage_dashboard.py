@@ -1,4 +1,4 @@
-"""Presentation: Data Plane — read-only Stage / local display + transforms + view rendering."""
+"""表现层：数据面——只读 Stage / 本地目录；转换 + 渲染。"""
 
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ from test_data_lab.view import render_csv, render_excel, render_html, render_ove
 
 
 def _render_safe(label: str, renderer, **kwargs) -> None:
-    """Catch rendering failures per tab; report them; do not take down other tabs."""
+    """逐 Tab 捕获渲染失败；报告错误；不让一个 Tab 拖垮全局。"""
     try:
         renderer(**kwargs)
     except Exception as exc:
@@ -34,7 +34,7 @@ def _render_safe(label: str, renderer, **kwargs) -> None:
 
 
 def render_stage_dashboard(*, stage: str, is_sis: bool) -> None:
-    """Render only data already in Stage/local `data/`; no remote sync; no Box reads; no extra parsing in view."""
+    """只渲染 Stage / local `data/` 已有数据；不 sync；不读取 Box；不重复解析细节。"""
     try:
         with st.spinner("正在读取 test_data 文件..."):
             csv_raw = cached_read_bytes(CSV_NAME, stage, is_sis)

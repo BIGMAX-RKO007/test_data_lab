@@ -1,4 +1,4 @@
-"""Presentation: Control Plane — external remote metadata vs Stage diff + confirm sync."""
+"""表现层：控制面——外部远端元数据 vs Stage 差异展示 + 确认同步。"""
 
 from __future__ import annotations
 
@@ -13,6 +13,7 @@ _SYNC_RESULT_KEY = "sync_management_result"
 
 
 def _change_row(change: FileChange) -> dict[str, object]:
+    """把单个变化转换为表格行；显示中文状态标签之前先保留原始状态。"""
     remote = change.remote
     stage = change.stage
     return {
@@ -29,6 +30,7 @@ def _change_row(change: FileChange) -> dict[str, object]:
 
 
 def _stage_only_row(item: StageOnlyFile) -> dict[str, object]:
+    """把 Stage 独有文件转换为表格行。"""
     return {
         "文件": item.name,
         "Stage大小": item.stage.size,
@@ -37,6 +39,7 @@ def _stage_only_row(item: StageOnlyFile) -> dict[str, object]:
 
 
 def _render_diff(diff: SyncDiff) -> None:
+    """渲染新增 / 修改 / 无变化 / Stage 独有摘要和明细。"""
     changed = diff.changed
     col1, col2, col3, col4 = st.columns(4)
     col1.metric("新增", len(diff.added))
@@ -60,6 +63,7 @@ def _render_diff(diff: SyncDiff) -> None:
 
 
 def _render_result(result: SyncResult) -> None:
+    """渲染已同步 + 逐文件失败结果；不隐藏任何错误。"""
     if result.synced:
         st.success(f"已同步 {len(result.synced)} 个文件：{', '.join(result.synced[:10])}")
     if result.failed:
@@ -74,7 +78,7 @@ def _render_result(result: SyncResult) -> None:
 
 
 def _render_sync_problem(title: str, exc: Exception, *, is_sis: bool) -> None:
-    """Render caught sync errors; local mode keeps Stage/display usable; never print secrets intentionally."""
+    """渲染已捕获的同步异常；本地不影响展示；不主动输出 secret。"""
     detail = f"{type(exc).__name__}: {exc}"
     if is_sis:
         st.error(f"{title}：{detail}")
@@ -88,12 +92,12 @@ def _render_sync_problem(title: str, exc: Exception, *, is_sis: bool) -> None:
 
 
 def render_sync_management(*, stage: str, is_sis: bool, sis_session) -> None:
-    """Management panel. Step 1 scan diff; step 2 explicitly confirm sync. Pure display lives elsewhere."""
+    """同步管理页面：第一步扫描差异；第二步明确确认同步；纯展示在别处。"""
     st.markdown("### 外部元数据对比与同步管理")
     destination = f"Snowflake Stage `{stage}`" if is_sis else "本地 `data/`"
     st.caption(f"源：Box API · 目标：{destination}。比对新增、修改、无变化；Stage 独有文件不会被删除。")
 
-    # Construct infrastructure only; no remote API request happens until scan/sync buttons are clicked.
+    # 只构造基础设施；点击扫描 / 同步按钮之前，不发起远端 API 请求。
     try:
         remote_repo = BoxApiSource.from_streamlit(st.secrets)
         stage_repo = (

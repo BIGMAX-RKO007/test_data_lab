@@ -1,4 +1,4 @@
-"""Snowflake Stage metadata + upload adapter tests with fakes; no Snowflake network."""
+"""Snowflake Stage 元数据 + 上传适配器测试；使用 fake，不联网。"""
 
 from __future__ import annotations
 
@@ -21,7 +21,7 @@ class FakeDataFrame:
         raise AttributeError(name)
 
 
-# pandas exposes `.columns`; our fake uses it directly. `iterrows` values are dicts.
+# pandas 暴露 `.columns`；fake 直接设置它。`iterrows` 返回 dict。
 
 
 class FakeSQL:
@@ -29,7 +29,7 @@ class FakeSQL:
         self.df = df
         self.queries: list[str] = []
 
-    def __call__(self, query: str):  # not used
+    def __call__(self, query: str):  # 测试桩未使用。
         return self
 
     def to_pandas(self) -> FakeDataFrame:
@@ -86,7 +86,7 @@ def test_list_files_normalizes_relative_names_and_reads_metadata():
         ],
         columns=["name", "size", "last_modified", "md5"],
     )
-    df.columns = df.columns  # keep FakeDataFrame attr
+    df.columns = df.columns  # 保留 FakeDataFrame 属性。
     session = FakeSession(df)
     source = SnowflakeStageSource(stage="DB.SCHEMA.STAGE", session=session, sis=True)
     files = source.list_files()

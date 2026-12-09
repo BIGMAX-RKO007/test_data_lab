@@ -40,5 +40,5 @@ SECTION_MARKERS = ("写真", "グラフ")
 # 文本解码候选顺序；最后 utf-8(replace) 兜底。
 ENCODING_CANDIDATES = ("utf-8-sig", "utf-8", "big5", "gb18030", "cp932", "euc-jp")
 
-# Streamlit cache TTL；st.cache_data(ttl=300)。
+# Streamlit cache TTL；`st.cache_data(ttl=300)`。
 CACHE_TTL_SECONDS = 300

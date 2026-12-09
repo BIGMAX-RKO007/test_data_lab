@@ -1,4 +1,4 @@
-"""Application layer: Box/远端元数据与 Stage 元数据差异比对 + 按需同步。"""
+"""应用层：远端 / Box 元数据与 Snowflake Stage 元数据差异比对 + 按需同步。"""
 
 from __future__ import annotations
 
@@ -15,7 +15,7 @@ FileStatus = Literal["added", "modified", "unchanged"]
 
 @dataclass(frozen=True)
 class FileChange:
-    """One remote-vs-stage metadata comparison result."""
+    """单个远端文件与 Stage 文件的元数据比较结果。"""
 
     name: str
     remote: RawFile
@@ -26,7 +26,7 @@ class FileChange:
 
 @dataclass(frozen=True)
 class StageOnlyFile:
-    """File present in Stage but not in remote. No deletion is performed."""
+    """远端不存在、但 Stage 中存在的文件；不会执行删除。"""
 
     name: str
     stage: RawFile
@@ -34,7 +34,7 @@ class StageOnlyFile:
 
 @dataclass(frozen=True)
 class SyncDiff:
-    """Management view: added / modified / unchanged + stage-only; no remote deletion."""
+    """管理视图：added / modified / unchanged + stage-only；不删除远端或 Stage 文件。"""
 
     added: list[FileChange] = field(default_factory=list)
     modified: list[FileChange] = field(default_factory=list)
@@ -43,28 +43,35 @@ class SyncDiff:
 
     @property
     def changed(self) -> list[FileChange]:
+        """返回需要同步的新增和修改文件。"""
         return [*self.added, *self.modified]
 
     @property
     def changed_names(self) -> list[str]:
+        """返回需要同步的文件名，按字典序排列。"""
         return sorted(change.name for change in self.changed)
 
     @property
     def remote_count(self) -> int:
+        """统计远端文件数量。"""
         return len(self.added) + len(self.modified) + len(self.unchanged)
 
     @property
     def stage_count(self) -> int:
+        """统计 Stage 现有文件数量。"""
         return len(self.modified) + len(self.unchanged) + len(self.stage_only)
 
 
     @property
     def changed_count(self) -> int:
+        """统计新增和修改的数量。"""
         return len(self.changed)
 
 
 @dataclass(frozen=True)
 class SyncFailure:
+    """单个文件同步失败信息；错误信息应在展示前脱敏。"""
+
     name: str
     error_type: str
     message: str
@@ -72,35 +79,42 @@ class SyncFailure:
 
 @dataclass(frozen=True)
 class SyncResult:
+    """同步结果：已成功文件和逐文件失败信息。"""
+
     synced: list[str] = field(default_factory=list)
     failed: list[SyncFailure] = field(default_factory=list)
 
 
 class RemoteRepository(Protocol):
-    """Read remote files + metadata (e.g. Box API); no rendering/parsing."""
+    """远端文件读取协议（例如 Box API）；不负责解析或渲染。"""
 
     def list_files(self) -> list[RawFile]:
+        """列出远端文件清单和元数据。"""
         ...
 
     def read_bytes(self, name: str) -> bytes:
+        """读取指定远端文件的原始字节。"""
         ...
 
 
 class StageRepository(Protocol):
-    """Snowflake Stage or local test repository; list/read + upload."""
+    """Snowflake Stage 或本地测试仓储协议：列出、读取、上传。"""
 
     def list_files(self) -> list[RawFile]:
+        """列出目标 Stage / 本地目录中的现有文件。"""
         ...
 
     def read_bytes(self, name: str) -> bytes:
+        """读取目标中的指定文件。"""
         ...
 
     def upload_bytes(self, name: str, data: bytes) -> None:
+        """把原始字节上传到目标相对路径。"""
         ...
 
 
 def _name(name: str) -> str:
-    """Match relative names without depending on OS separators."""
+    """匹配相对名称；不依赖操作系统路径分隔符。"""
     normalized = name.replace("\\", "/").strip()
     while normalized.startswith("./"):
         normalized = normalized[2:]
@@ -108,6 +122,7 @@ def _name(name: str) -> str:
 
 
 def _safe_remote_name(name: str) -> str:
+    """校验并规范化远端相对路径；拒绝绝对路径、盘符和 `..` 穿越。"""
     normalized = _name(name)
     if (
         not normalized
@@ -120,6 +135,7 @@ def _safe_remote_name(name: str) -> str:
 
 
 def _parse_datetime(value: str) -> datetime | None:
+    """尽量把 Box / Snowflake / epoch 时间字符串解析为 UTC；失败返回 None。"""
     if not value:
         return None
     candidate = value.strip().replace("Z", "+00:00")
@@ -143,7 +159,7 @@ def _parse_datetime(value: str) -> datetime | None:
 
 
 def _checksum_compare(remote: RawFile, stage: RawFile, remote_name: str, stage_repo: StageRepository) -> bool | None:
-    """Return checksum match when both sides share a verifiable checksum; None means not verifiable."""
+    """返回 checksum 是否匹配；None 表示无法验证，绝不臆造校验和相等。"""
     remote_checksum = (remote.checksum or "").strip().lower()
     remote_algorithm = (remote.checksum_algorithm or "").strip().lower().replace("-", "")
     if not remote_checksum or not remote_algorithm:
@@ -162,7 +178,7 @@ def _checksum_compare(remote: RawFile, stage: RawFile, remote_name: str, stage_r
 
 
 def _compare(remote: RawFile, stage: RawFile, remote_name: str, stage_repo: StageRepository) -> tuple[FileStatus, str]:
-    """Compare metadata in priority order; never invent checksum equality."""
+    """按 size → checksum → mtime 顺序比较；无法验证时安全回退。"""
     if remote.size != stage.size:
         return "modified", "size_changed"
 
@@ -188,24 +204,27 @@ def _compare(remote: RawFile, stage: RawFile, remote_name: str, stage_repo: Stag
 class SyncUseCase:
     """协调远端（Box）与 Snowflake Stage 的元数据比对与同步控制。
 
-    - `scan_changes`: list remote + stage metadata; classify added/modified/unchanged; no writes.
-    - `sync_files`: upload named remote files to Stage; per-file failures are reported; no deletion.
+    - `scan_changes`：列出远端 + Stage 元数据；分类 added / modified / unchanged；不写入。
+    - `sync_files`：上传指定远端文件到 Stage；逐文件报告失败；不删除。
     """
 
     def __init__(self, remote_repo: RemoteRepository | Any, stage_repo: StageRepository | Any) -> None:
         self.remote_repo = remote_repo
         self.stage_repo = stage_repo
 
-    # Backwards-compatible constructor names from the initial scaffold.
+    # 保留旧脚手架命名，兼容既有调用方。
     @property
     def remote_source(self) -> RemoteRepository | Any:
+        """返回远端仓储。"""
         return self.remote_repo
 
     @property
     def local_source(self) -> StageRepository | Any:
+        """返回目标 Stage / 本地仓储。"""
         return self.stage_repo
 
     def scan_changes(self) -> SyncDiff:
+        """扫描远端 + Stage 元数据；只读，不写入。"""
         remote_files = self.remote_repo.list_files()
         stage_files = self.stage_repo.list_files()
 
@@ -237,11 +256,11 @@ class SyncUseCase:
         return SyncDiff(added=added, modified=modified, unchanged=unchanged, stage_only=stage_only)
 
     def diff(self) -> SyncDiff:
-        """Backwards-compatible alias for scan_changes."""
+        """兼容旧名称：等同于 `scan_changes`。"""
         return self.scan_changes()
 
     def sync_files(self, names: list[str] | set[str] | tuple[str, ...] | None = None) -> SyncResult:
-        """Upload selected remote files; if names is None, rescan and sync added+modified."""
+        """上传选中的远端文件；`names=None` 时重新扫描并同步 added + modified。"""
         if names is None:
             selected_names = self.scan_changes().changed_names
         else:
@@ -253,20 +272,21 @@ class SyncUseCase:
             try:
                 data = self.remote_repo.read_bytes(name)
                 self.stage_repo.upload_bytes(name, data)
-            except Exception as exc:  # Per-file errors are returned, never silently swallowed.
+            except Exception as exc:  # 逐文件错误返回，绝不静默吞掉。
                 failed.append(SyncFailure(name=name, error_type=type(exc).__name__, message=str(exc)))
             else:
                 synced.append(name)
         return SyncResult(synced=synced, failed=failed)
 
     def sync_changed(self) -> tuple[SyncDiff, SyncResult]:
-        """Scan, sync currently added/modified files, return pre-sync diff + result."""
+        """扫描并同步当前新增/修改；返回同步前 diff + 同步结果。"""
         scan = self.scan_changes()
         result = self.sync_files(scan.changed_names)
         return scan, result
 
 
 def _index_by_name(files: list[RawFile], *, source: str) -> dict[str, RawFile]:
+    """按规范化相对路径建立索引；重复或空名称视为错误。"""
     indexed: dict[str, RawFile] = {}
     for file in files:
         name = _name(file.name)

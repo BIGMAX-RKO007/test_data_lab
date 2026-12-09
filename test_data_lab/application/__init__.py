@@ -1,4 +1,4 @@
-"""Application layer: business use cases."""
+"""应用层：业务用例。"""
 
 from __future__ import annotations
 

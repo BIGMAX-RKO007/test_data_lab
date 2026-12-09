@@ -1,4 +1,4 @@
-"""Application SyncUseCase tests: metadata diff + confirmed sync; no network."""
+"""Application `SyncUseCase` 测试：metadata diff + confirmed sync；不联网。"""
 
 from __future__ import annotations
 
@@ -56,11 +56,11 @@ def test_scan_changes_classifies_added_modified_unchanged_and_stage_only():
             RawFile(name="stage-only.csv", size=5),
         ],
     )
-    # No checksum/mtime on both sides + same size => unchanged unless remote checksum verifies difference.
+    # 两边都没有 checksum/mtime；size 相同时 unchanged，除非 remote checksum 能证明不同。
     diff = SyncUseCase(remote, stage).scan_changes()
 
     assert [f.name for f in diff.added] == ["added.csv"]
-    # `modified.csv` size differs here; verify exactly.
+    # `modified.csv` size 不同；这里精确验证。
     assert [f.name for f in diff.modified] == ["modified.csv"]
     assert [f.name for f in diff.unchanged] == ["unchanged.csv"]
     assert [f.name for f in diff.stage_only] == ["stage-only.csv"]

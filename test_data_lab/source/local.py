@@ -9,7 +9,7 @@ from ..model import RawFile, SourceInfo
 
 
 def _safe_relative_name(name: str) -> str:
-    """Return a normalized relative path; reject absolute paths and traversal."""
+    """返回规范化相对路径；拒绝绝对路径和 `..` 穿越。"""
     normalized = name.replace("\\", "/")
     if not normalized or normalized.startswith("/") or (len(normalized) > 1 and normalized[1] == ":"):
         raise SourceError(f"invalid relative file name {name!r}")
@@ -23,6 +23,7 @@ class LocalDirSource:
     """读取本地 data/；本地模式；不需要 Snowflake。"""
 
     def __init__(self, root: str | Path) -> None:
+        """保存根目录；读取和写入都限制在该根目录内。"""
         self.root = Path(root).resolve()
 
     def read_bytes(self, name: str) -> bytes:
@@ -54,7 +55,7 @@ class LocalDirSource:
         return out
 
     def upload_bytes(self, name: str, data: bytes) -> None:
-        """Write bytes to root/name; reject path traversal."""
+        """把 bytes 写入 root/name；拒绝路径穿越。"""
         target_name = _safe_relative_name(name)
         target = (self.root / target_name).resolve()
         try:
@@ -68,8 +69,10 @@ class LocalDirSource:
             raise SourceError(f"cannot write local file {target}: {exc}") from exc
 
     def describe(self) -> SourceInfo:
+        """返回本地 source 描述。"""
         return SourceInfo(kind="local", location=str(self.root), sis=False)
 
     @property
     def cache_key(self) -> str:
+        """返回本地目录缓存 key。"""
         return f"local:{self.root}"
