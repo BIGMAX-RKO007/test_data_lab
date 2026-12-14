@@ -1,0 +1,51 @@
+﻿# Snowflake 操作留痕日志
+
+## 2026-12-13 14:41:02
+- 建立留痕目录：C:\Users\FX\snowflake-audit（含 screenshots 子目录）
+- 规则：页面点击=截图；SQL=在 Snowflake Worksheet 中保存执行，不删除；其他操作=记录到本日志。
+
+## 2026-12-13 后续
+- 留痕目录迁移：C:\Users\FX\snowflake-audit → C:\Users\FX\Projects\test_data_lab（screenshots/ 与 audit-log.md），旧目录已删除。
+- 新建工作区 SQL 脚本：sql/rbac_relationship_audit.sql（RBAC 关系梳理，只读审计）。
+- 待执行：在 Snowflake Worksheet 中运行该脚本并留存。
+
+## 2026-12-13 14:44–15:00 RBAC 关系梳理
+- 页面操作（均已截图，见 screenshots/）：登录 Snowflake → Create → SQL file → 编辑/重命名工作表 → Run options → Run All → Run selected 多次。
+- Snowflake 工作表（保留未删除）：
+  - `20261213_rbac_relationship_audit.sql`（对应工作区 `sql/rbac_relationship_audit.sql`）
+  - `20261213_rbac_hierarchy_live.sql`（对应工作区 `sql/rbac_hierarchy_live.sql`）
+- 首次 Run All 因 `TABLE_NAME` / `ROLE_NAME` 字段名不符报错（截图 03）；按 DESC VIEW 实际字段改为 `NAME` / `ROLE` 后重跑成功（截图 04）。
+- ACCOUNT_USAGE 三张授权视图对新账号仍有延迟（0 行），故用 SHOW GRANTS + RESULT_SCAN 实时补查（截图 05）。
+- 梳理结果：
+  - 角色 7 个：ACCOUNTADMIN、ORGADMIN、SECURITYADMIN、SYSADMIN、USERADMIN、SNOWFLAKE_LEARNING_ROLE、PUBLIC。
+  - 用户 1 个：HANSYOU。
+  - 用户→角色：HANSYOU → ACCOUNTADMIN、ORGADMIN。
+  - 角色层级：ACCOUNTADMIN → SYSADMIN、SECURITYADMIN、SNOWFLAKE_LEARNING_ROLE；SECURITYADMIN → USERADMIN；PUBLIC 默认继承。
+  - HANSYOU 另拥有数据库 USER$HANSYOU（schema LOCAL、PUBLIC）及 workspace USER$HANSYOU.PUBLIC.DEFAULT$ 的 OWNERSHIP。
+  - ACCOUNTADMIN 拥有 3,337 条授权（账户级权限非常完整），SHOW GRANTS ON ACCOUNT 返回 166 行。
+
+## 2026-12-13 15:05 归档分类与官方文档核对
+- 新建分类目录：docs/snowflake-rbac/（README.md 记录结论 + sql/ 两份中文注释脚本）。
+- 官方文档核对：https://docs.snowflake.com/en/llms.txt → Account Usage 索引 → grants_to_roles.md / grants_to_users.md。
+  - 确认两点：两视图延迟最长 120 分钟；对象名列 NAME、用户角色列 ROLE。
+- 后续约定：执行报错先查官方文档；每次沟通在项目建一个分类目录，记录正确结论与中文注释 SQL。
+
+## 协作方式约定（2026-12-13）
+- 用户提出想法/问题后：先判断正确性。
+  - 说法有误 → 及时、明确指出错在哪里，并给出正确做法，不盲目执行。
+  - 说法正确 → 直接执行，不再反复确认细节。
+- 该约定优先于「尽量顺从」的默认行为；安全/破坏性操作仍按留痕规则处理。
+
+## 2026-12-13 15:43 SYSADMIN 数据对象实验
+- 用户提出用 SYSADMIN 创建各种对象；先纠正范围：SYSADMIN 仅负责数据类对象，USER/ROLE 归 USERADMIN、GRANT 归 SECURITYADMIN、账户级对象归 ACCOUNTADMIN；并显式 USE ROLE SYSADMIN（避免属主变成 ACCOUNTADMIN）。
+- 新建 Snowflake 工作表 `20261213-sysadmin-object-lab.sql`（保留未删除），创建 WAREHOUSE、DATABASE、SCHEMA、SEQUENCE、TABLE、VIEW、STAGE、FILE FORMAT、STREAM 共 9 类对象。
+- 首次 Run All 报错：PARSE_JSON 不能直接写在 VALUES 子句；查官方文档 parse_json.md 后改为 INSERT ... SELECT ... FROM VALUES ... AS vals，重跑成功。
+- 验证：表中 2 行 JSON 数据正确；SHOW STREAMS 显示 owner=SYSADMIN；新仓库 TEST_DATA_LAB_WH 可见。
+- 归档分类：docs/snowflake-sysadmin-objects/（README.md + sql/01-sysadmin-object-lab.sql 中文注释）。
+- 截图：20261213-06-parse-json-error.jpg、20261213-07-sysadmin-objects-success.jpg。
+
+## 代码提交（2026-12-14）
+- 用户明确授权直接提交到 main。
+- 提交内容：audit-log.md、docs/snowflake-rbac/、docs/snowflake-sysadmin-objects/、screenshots/（7 张）、sql/rbac_hierarchy_live.sql、sql/rbac_relationship_audit.sql。
+- 不包含 secrets（.env / .streamlit/secrets.toml 未触碰）。
+
