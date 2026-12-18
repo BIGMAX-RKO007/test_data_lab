@@ -1,0 +1,221 @@
+执行时间：2026-12-18 17:07:50.183754
+SQL 文件：C:\Users\FX\Projects\test_data_lab\docs\snowflake-role-grant\sql\01-role-grant-lab.sql
+================================================================================
+
+[1] 执行：USE ROLE USERADMIN...
+  结果行数：1
+  ('Statement executed successfully.',)
+
+[2] 执行：CREATE ROLE IF NOT EXISTS TEST_DATA_LAB_READER
+  COMMENT = '只读消费者角色，可查询表与视图'...
+  结果行数：1
+  ('TEST_DATA_LAB_READER already exists, statement succeeded.',)
+
+[3] 执行：CREATE ROLE IF NOT EXISTS TEST_DATA_LAB_WRITER
+  COMMENT = '读写操作员角色，可修改数据并暂存文件'...
+  结果行数：1
+  ('TEST_DATA_LAB_WRITER already exists, statement succeeded.',)
+
+[4] 执行：CREATE ROLE IF NOT EXISTS TEST_DATA_LAB_ADMIN
+  COMMENT = '实验室管理员角色，对本实验所有对象拥有完整权限，含 SCHEMA 级常用创建权限'...
+  结果行数：1
+  ('TEST_DATA_LAB_ADMIN already exists, statement succeeded.',)
+
+[5] 执行：CREATE ROLE IF NOT EXISTS TEST_DATA_LAB_APP_ROLE
+  COMMENT = '应用/流程预留角色，后续按最小权限补充'...
+  结果行数：1
+  ('TEST_DATA_LAB_APP_ROLE already exists, statement succeeded.',)
+
+[6] 执行：SHOW ROLES LIKE 'TEST_DATA_LAB%'...
+  结果行数：4
+  (datetime.datetime(2026, 12, 18, 0, 7, 28, 614000, tzinfo=<DstTzInfo 'America/Los_Angeles' PST-1 day, 16:00:00 STD>), 'TEST_DATA_LAB_ADMIN', 'N', 'N', 'N', 1, 1, 0, 'USERADMIN', '实验室管理员角色，对本实验所有对象拥有完整权限，含 SCHEMA 级常用创建权限', 'N')
+  (datetime.datetime(2026, 12, 18, 0, 7, 28, 934000, tzinfo=<DstTzInfo 'America/Los_Angeles' PST-1 day, 16:00:00 STD>), 'TEST_DATA_LAB_APP_ROLE', 'N', 'N', 'N', 0, 1, 0, 'USERADMIN', '应用/流程预留角色，后续按最小权限补充', 'N')
+  (datetime.datetime(2026, 12, 18, 0, 7, 27, 631000, tzinfo=<DstTzInfo 'America/Los_Angeles' PST-1 day, 16:00:00 STD>), 'TEST_DATA_LAB_READER', 'N', 'N', 'N', 1, 1, 0, 'USERADMIN', '只读消费者角色，可查询表与视图', 'N')
+  (datetime.datetime(2026, 12, 18, 0, 7, 28, 128000, tzinfo=<DstTzInfo 'America/Los_Angeles' PST-1 day, 16:00:00 STD>), 'TEST_DATA_LAB_WRITER', 'N', 'N', 'N', 1, 1, 0, 'USERADMIN', '读写操作员角色，可修改数据并暂存文件', 'N')
+
+[7] 执行：USE ROLE SECURITYADMIN...
+  结果行数：1
+  ('Statement executed successfully.',)
+
+[8] 执行：GRANT ROLE TEST_DATA_LAB_READER TO USER HANSYOU...
+  结果行数：1
+  ('Statement executed successfully.',)
+
+[9] 执行：GRANT ROLE TEST_DATA_LAB_WRITER TO USER HANSYOU...
+  结果行数：1
+  ('Statement executed successfully.',)
+
+[10] 执行：GRANT ROLE TEST_DATA_LAB_ADMIN TO USER HANSYOU...
+  结果行数：1
+  ('Statement executed successfully.',)
+
+[11] 执行：SHOW GRANTS TO USER HANSYOU...
+  结果行数：10
+  (datetime.datetime(2026, 12, 12, 21, 35, 20, 637000, tzinfo=<DstTzInfo 'America/Los_Angeles' PST-1 day, 16:00:00 STD>), 'CREATE SCHEMA', 'DATABASE', 'USER$HANSYOU', None, 'USER', 'HANSYOU', 'false', '', None)
+  (datetime.datetime(2026, 12, 12, 21, 35, 20, 635000, tzinfo=<DstTzInfo 'America/Los_Angeles' PST-1 day, 16:00:00 STD>), 'USAGE', 'DATABASE', 'USER$HANSYOU', None, 'USER', 'HANSYOU', 'true', '', None)
+  (datetime.datetime(2026, 12, 12, 21, 28, 6, 939000, tzinfo=<DstTzInfo 'America/Los_Angeles' PST-1 day, 16:00:00 STD>), 'USAGE', 'ROLE', 'ACCOUNTADMIN', 'ACCOUNTADMIN', 'USER', 'HANSYOU', 'false', '', None)
+  (datetime.datetime(2026, 12, 12, 21, 28, 12, 502000, tzinfo=<DstTzInfo 'America/Los_Angeles' PST-1 day, 16:00:00 STD>), 'USAGE', 'ROLE', 'ORGADMIN', 'ORGADMIN', 'USER', 'HANSYOU', 'false', '', None)
+  (datetime.datetime(2026, 12, 18, 0, 7, 32, 675000, tzinfo=<DstTzInfo 'America/Los_Angeles' PST-1 day, 16:00:00 STD>), 'USAGE', 'ROLE', 'TEST_DATA_LAB_ADMIN', 'TEST_DATA_LAB_ADMIN', 'USER', 'HANSYOU', 'false', 'USERADMIN', None)
+  (datetime.datetime(2026, 12, 18, 0, 7, 32, 497000, tzinfo=<DstTzInfo 'America/Los_Angeles' PST-1 day, 16:00:00 STD>), 'USAGE', 'ROLE', 'TEST_DATA_LAB_READER', 'TEST_DATA_LAB_READER', 'USER', 'HANSYOU', 'false', 'USERADMIN', None)
+  (datetime.datetime(2026, 12, 18, 0, 7, 32, 577000, tzinfo=<DstTzInfo 'America/Los_Angeles' PST-1 day, 16:00:00 STD>), 'USAGE', 'ROLE', 'TEST_DATA_LAB_WRITER', 'TEST_DATA_LAB_WRITER', 'USER', 'HANSYOU', 'false', 'USERADMIN', None)
+  (datetime.datetime(2026, 12, 12, 21, 35, 20, 684000, tzinfo=<DstTzInfo 'America/Los_Angeles' PST-1 day, 16:00:00 STD>), 'OWNERSHIP', 'SCHEMA', 'USER$HANSYOU.LOCAL', None, 'USER', 'HANSYOU', 'true', 'HANSYOU', None)
+  (datetime.datetime(2026, 12, 12, 21, 35, 20, 673000, tzinfo=<DstTzInfo 'America/Los_Angeles' PST-1 day, 16:00:00 STD>), 'OWNERSHIP', 'SCHEMA', 'USER$HANSYOU.PUBLIC', None, 'USER', 'HANSYOU', 'true', 'HANSYOU', None)
+  (datetime.datetime(2026, 12, 12, 21, 48, 54, 228000, tzinfo=<DstTzInfo 'America/Los_Angeles' PST-1 day, 16:00:00 STD>), 'OWNERSHIP', 'WORKSPACE', 'USER$HANSYOU.PUBLIC.DEFAULT$', None, 'USER', 'HANSYOU', 'true', 'HANSYOU', None)
+
+[12] 执行：USE ROLE SYSADMIN...
+  结果行数：1
+  ('Statement executed successfully.',)
+
+[13] 执行：GRANT USAGE ON DATABASE TEST_DATA_DB TO ROLE TEST_DATA_LAB_READER...
+  结果行数：1
+  ('Statement executed successfully.',)
+
+[14] 执行：GRANT USAGE ON DATABASE TEST_DATA_DB TO ROLE TEST_DATA_LAB_WRITER...
+  结果行数：1
+  ('Statement executed successfully.',)
+
+[15] 执行：GRANT USAGE ON DATABASE TEST_DATA_DB TO ROLE TEST_DATA_LAB_ADMIN...
+  结果行数：1
+  ('Statement executed successfully.',)
+
+[16] 执行：GRANT USAGE ON SCHEMA TEST_DATA_DB.LAB TO ROLE TEST_DATA_LAB_READER...
+  结果行数：1
+  ('Statement executed successfully.',)
+
+[17] 执行：GRANT USAGE ON SCHEMA TEST_DATA_DB.LAB TO ROLE TEST_DATA_LAB_WRITER...
+  结果行数：1
+  ('Statement executed successfully.',)
+
+[18] 执行：GRANT USAGE ON SCHEMA TEST_DATA_DB.LAB TO ROLE TEST_DATA_LAB_ADMIN...
+  结果行数：1
+  ('Statement executed successfully.',)
+
+[19] 执行：GRANT CREATE TABLE, CREATE VIEW, CREATE FILE FORMAT, CREATE STAGE, CREATE STREAM,
+      CREATE SEQUENCE, CREATE TASK, CR...
+  结果行数：1
+  ('Statement executed successfully.',)
+
+[20] 执行：GRANT USAGE ON WAREHOUSE TEST_DATA_LAB_WH TO ROLE TEST_DATA_LAB_READER...
+  结果行数：1
+  ('Statement executed successfully.',)
+
+[21] 执行：GRANT USAGE ON WAREHOUSE TEST_DATA_LAB_WH TO ROLE TEST_DATA_LAB_WRITER...
+  结果行数：1
+  ('Statement executed successfully.',)
+
+[22] 执行：GRANT USAGE ON WAREHOUSE TEST_DATA_LAB_WH TO ROLE TEST_DATA_LAB_ADMIN...
+  结果行数：1
+  ('Statement executed successfully.',)
+
+[23] 执行：GRANT MONITOR ON WAREHOUSE TEST_DATA_LAB_WH TO ROLE TEST_DATA_LAB_ADMIN...
+  结果行数：1
+  ('Statement executed successfully.',)
+
+[24] 执行：GRANT SELECT ON TABLE TEST_DATA_DB.LAB.SAMPLE_EVENTS TO ROLE TEST_DATA_LAB_READER...
+  结果行数：1
+  ('Statement executed successfully.',)
+
+[25] 执行：GRANT SELECT, INSERT, UPDATE, DELETE ON TABLE TEST_DATA_DB.LAB.SAMPLE_EVENTS TO ROLE TEST_DATA_LAB_WRITER...
+  结果行数：1
+  ('Statement executed successfully.',)
+
+[26] 执行：GRANT ALL ON TABLE TEST_DATA_DB.LAB.SAMPLE_EVENTS TO ROLE TEST_DATA_LAB_ADMIN...
+  结果行数：1
+  ('Statement executed successfully.',)
+
+[27] 执行：GRANT SELECT ON VIEW TEST_DATA_DB.LAB.V_SAMPLE_EVENTS TO ROLE TEST_DATA_LAB_READER...
+  结果行数：1
+  ('Statement executed successfully.',)
+
+[28] 执行：GRANT SELECT ON VIEW TEST_DATA_DB.LAB.V_SAMPLE_EVENTS TO ROLE TEST_DATA_LAB_WRITER...
+  结果行数：1
+  ('Statement executed successfully.',)
+
+[29] 执行：GRANT SELECT ON VIEW TEST_DATA_DB.LAB.V_SAMPLE_EVENTS TO ROLE TEST_DATA_LAB_ADMIN...
+  结果行数：1
+  ('Statement executed successfully.',)
+
+[30] 执行：GRANT USAGE ON STAGE TEST_DATA_DB.LAB.LAB_STAGE TO ROLE TEST_DATA_LAB_WRITER...
+  错误：003038 (42601): SQL Compilation error:
+Cannot grant or revoke USAGE on an internal staging location; use READ and/or WRITE instead. (request_id=5d4e8a18-3179-48d4-8379-ab2376ee10b7, sfqid=01c92607-0205-9f98-0006-107200053702)
+
+[31] 执行：GRANT USAGE ON STAGE TEST_DATA_DB.LAB.LAB_STAGE TO ROLE TEST_DATA_LAB_ADMIN...
+  错误：003038 (42601): SQL Compilation error:
+Cannot grant or revoke USAGE on an internal staging location; use READ and/or WRITE instead. (request_id=1e07ccb7-14cd-4283-98dd-2be2674541a8, sfqid=01c92607-0205-9f99-0006-1072000528aa)
+
+[32] 执行：GRANT USAGE ON FILE FORMAT TEST_DATA_DB.LAB.CSV_LAB_FORMAT TO ROLE TEST_DATA_LAB_WRITER...
+  结果行数：1
+  ('Statement executed successfully.',)
+
+[33] 执行：GRANT USAGE ON FILE FORMAT TEST_DATA_DB.LAB.CSV_LAB_FORMAT TO ROLE TEST_DATA_LAB_ADMIN...
+  结果行数：1
+  ('Statement executed successfully.',)
+
+[34] 执行：GRANT USAGE ON STREAM TEST_DATA_DB.LAB.SAMPLE_EVENTS_STREAM TO ROLE TEST_DATA_LAB_ADMIN...
+  错误：003008 (42601): SQL compilation error:
+Invalid object type 'STREAM' for privilege 'USAGE'. (request_id=b627bf4a-38b5-44ac-a421-ac30b606cf78, sfqid=01c92607-0205-9fc9-0006-107200056056)
+
+[35] 执行：GRANT USAGE ON SEQUENCE TEST_DATA_DB.LAB.EVENT_SEQ TO ROLE TEST_DATA_LAB_WRITER...
+  结果行数：1
+  ('Statement executed successfully.',)
+
+[36] 执行：GRANT USAGE ON SEQUENCE TEST_DATA_DB.LAB.EVENT_SEQ TO ROLE TEST_DATA_LAB_ADMIN...
+  结果行数：1
+  ('Statement executed successfully.',)
+
+[37] 执行：GRANT ROLE TEST_DATA_LAB_READER TO ROLE SYSADMIN...
+  结果行数：1
+  ('Statement executed successfully.',)
+
+[38] 执行：GRANT ROLE TEST_DATA_LAB_WRITER TO ROLE SYSADMIN...
+  结果行数：1
+  ('Statement executed successfully.',)
+
+[39] 执行：GRANT ROLE TEST_DATA_LAB_ADMIN TO ROLE SYSADMIN...
+  结果行数：1
+  ('Statement executed successfully.',)
+
+[40] 执行：GRANT ROLE TEST_DATA_LAB_APP_ROLE TO ROLE SYSADMIN...
+  结果行数：1
+  ('Statement executed successfully.',)
+
+[41] 执行：SHOW GRANTS TO ROLE TEST_DATA_LAB_READER...
+  结果行数：5
+  (datetime.datetime(2026, 12, 18, 0, 7, 33, 6000, tzinfo=<DstTzInfo 'America/Los_Angeles' PST-1 day, 16:00:00 STD>), 'USAGE', 'DATABASE', 'TEST_DATA_DB', 'ROLE', 'TEST_DATA_LAB_READER', 'false', 'SYSADMIN')
+  (datetime.datetime(2026, 12, 18, 0, 7, 33, 247000, tzinfo=<DstTzInfo 'America/Los_Angeles' PST-1 day, 16:00:00 STD>), 'USAGE', 'SCHEMA', 'TEST_DATA_DB.LAB', 'ROLE', 'TEST_DATA_LAB_READER', 'false', 'SYSADMIN')
+  (datetime.datetime(2026, 12, 18, 0, 7, 34, 61000, tzinfo=<DstTzInfo 'America/Los_Angeles' PST-1 day, 16:00:00 STD>), 'SELECT', 'TABLE', 'TEST_DATA_DB.LAB.SAMPLE_EVENTS', 'ROLE', 'TEST_DATA_LAB_READER', 'false', 'SYSADMIN')
+  (datetime.datetime(2026, 12, 18, 0, 7, 34, 813000, tzinfo=<DstTzInfo 'America/Los_Angeles' PST-1 day, 16:00:00 STD>), 'SELECT', 'VIEW', 'TEST_DATA_DB.LAB.V_SAMPLE_EVENTS', 'ROLE', 'TEST_DATA_LAB_READER', 'false', 'SYSADMIN')
+  (datetime.datetime(2026, 12, 18, 0, 7, 33, 740000, tzinfo=<DstTzInfo 'America/Los_Angeles' PST-1 day, 16:00:00 STD>), 'USAGE', 'WAREHOUSE', 'TEST_DATA_LAB_WH', 'ROLE', 'TEST_DATA_LAB_READER', 'false', 'SYSADMIN')
+
+[42] 执行：SHOW GRANTS TO ROLE TEST_DATA_LAB_WRITER...
+  结果行数：10
+  (datetime.datetime(2026, 12, 18, 0, 7, 33, 71000, tzinfo=<DstTzInfo 'America/Los_Angeles' PST-1 day, 16:00:00 STD>), 'USAGE', 'DATABASE', 'TEST_DATA_DB', 'ROLE', 'TEST_DATA_LAB_WRITER', 'false', 'SYSADMIN')
+  (datetime.datetime(2026, 12, 18, 0, 7, 35, 169000, tzinfo=<DstTzInfo 'America/Los_Angeles' PST-1 day, 16:00:00 STD>), 'USAGE', 'FILE_FORMAT', 'TEST_DATA_DB.LAB.CSV_LAB_FORMAT', 'ROLE', 'TEST_DATA_LAB_WRITER', 'false', 'SYSADMIN')
+  (datetime.datetime(2026, 12, 18, 0, 7, 33, 315000, tzinfo=<DstTzInfo 'America/Los_Angeles' PST-1 day, 16:00:00 STD>), 'USAGE', 'SCHEMA', 'TEST_DATA_DB.LAB', 'ROLE', 'TEST_DATA_LAB_WRITER', 'false', 'SYSADMIN')
+  (datetime.datetime(2026, 12, 18, 0, 7, 35, 373000, tzinfo=<DstTzInfo 'America/Los_Angeles' PST-1 day, 16:00:00 STD>), 'USAGE', 'SEQUENCE', 'TEST_DATA_DB.LAB.EVENT_SEQ', 'ROLE', 'TEST_DATA_LAB_WRITER', 'false', 'SYSADMIN')
+  (datetime.datetime(2026, 12, 18, 0, 7, 34, 163000, tzinfo=<DstTzInfo 'America/Los_Angeles' PST-1 day, 16:00:00 STD>), 'DELETE', 'TABLE', 'TEST_DATA_DB.LAB.SAMPLE_EVENTS', 'ROLE', 'TEST_DATA_LAB_WRITER', 'false', 'SYSADMIN')
+  (datetime.datetime(2026, 12, 18, 0, 7, 34, 132000, tzinfo=<DstTzInfo 'America/Los_Angeles' PST-1 day, 16:00:00 STD>), 'INSERT', 'TABLE', 'TEST_DATA_DB.LAB.SAMPLE_EVENTS', 'ROLE', 'TEST_DATA_LAB_WRITER', 'false', 'SYSADMIN')
+  (datetime.datetime(2026, 12, 18, 0, 7, 34, 180000, tzinfo=<DstTzInfo 'America/Los_Angeles' PST-1 day, 16:00:00 STD>), 'SELECT', 'TABLE', 'TEST_DATA_DB.LAB.SAMPLE_EVENTS', 'ROLE', 'TEST_DATA_LAB_WRITER', 'false', 'SYSADMIN')
+  (datetime.datetime(2026, 12, 18, 0, 7, 34, 149000, tzinfo=<DstTzInfo 'America/Los_Angeles' PST-1 day, 16:00:00 STD>), 'UPDATE', 'TABLE', 'TEST_DATA_DB.LAB.SAMPLE_EVENTS', 'ROLE', 'TEST_DATA_LAB_WRITER', 'false', 'SYSADMIN')
+  (datetime.datetime(2026, 12, 18, 0, 7, 34, 883000, tzinfo=<DstTzInfo 'America/Los_Angeles' PST-1 day, 16:00:00 STD>), 'SELECT', 'VIEW', 'TEST_DATA_DB.LAB.V_SAMPLE_EVENTS', 'ROLE', 'TEST_DATA_LAB_WRITER', 'false', 'SYSADMIN')
+  (datetime.datetime(2026, 12, 18, 0, 7, 33, 820000, tzinfo=<DstTzInfo 'America/Los_Angeles' PST-1 day, 16:00:00 STD>), 'USAGE', 'WAREHOUSE', 'TEST_DATA_LAB_WH', 'ROLE', 'TEST_DATA_LAB_WRITER', 'false', 'SYSADMIN')
+
+[43] 执行：SHOW GRANTS TO ROLE TEST_DATA_LAB_ADMIN...
+  结果行数：36
+  (datetime.datetime(2026, 12, 18, 0, 7, 33, 163000, tzinfo=<DstTzInfo 'America/Los_Angeles' PST-1 day, 16:00:00 STD>), 'USAGE', 'DATABASE', 'TEST_DATA_DB', 'ROLE', 'TEST_DATA_LAB_ADMIN', 'false', 'SYSADMIN')
+  (datetime.datetime(2026, 12, 18, 0, 7, 35, 232000, tzinfo=<DstTzInfo 'America/Los_Angeles' PST-1 day, 16:00:00 STD>), 'USAGE', 'FILE_FORMAT', 'TEST_DATA_DB.LAB.CSV_LAB_FORMAT', 'ROLE', 'TEST_DATA_LAB_ADMIN', 'false', 'SYSADMIN')
+  (datetime.datetime(2026, 12, 18, 0, 7, 33, 453000, tzinfo=<DstTzInfo 'America/Los_Angeles' PST-1 day, 16:00:00 STD>), 'CREATE ALERT', 'SCHEMA', 'TEST_DATA_DB.LAB', 'ROLE', 'TEST_DATA_LAB_ADMIN', 'false', 'SYSADMIN')
+  (datetime.datetime(2026, 12, 18, 0, 7, 33, 552000, tzinfo=<DstTzInfo 'America/Los_Angeles' PST-1 day, 16:00:00 STD>), 'CREATE CORTEX SEARCH SERVICE', 'SCHEMA', 'TEST_DATA_DB.LAB', 'ROLE', 'TEST_DATA_LAB_ADMIN', 'false', 'SYSADMIN')
+  (datetime.datetime(2026, 12, 18, 0, 7, 33, 495000, tzinfo=<DstTzInfo 'America/Los_Angeles' PST-1 day, 16:00:00 STD>), 'CREATE DYNAMIC TABLE', 'SCHEMA', 'TEST_DATA_DB.LAB', 'ROLE', 'TEST_DATA_LAB_ADMIN', 'false', 'SYSADMIN')
+  (datetime.datetime(2026, 12, 18, 0, 7, 33, 598000, tzinfo=<DstTzInfo 'America/Los_Angeles' PST-1 day, 16:00:00 STD>), 'CREATE FILE FORMAT', 'SCHEMA', 'TEST_DATA_DB.LAB', 'ROLE', 'TEST_DATA_LAB_ADMIN', 'false', 'SYSADMIN')
+  (datetime.datetime(2026, 12, 18, 0, 7, 33, 522000, tzinfo=<DstTzInfo 'America/Los_Angeles' PST-1 day, 16:00:00 STD>), 'CREATE FUNCTION', 'SCHEMA', 'TEST_DATA_DB.LAB', 'ROLE', 'TEST_DATA_LAB_ADMIN', 'false', 'SYSADMIN')
+  (datetime.datetime(2026, 12, 18, 0, 7, 33, 510000, tzinfo=<DstTzInfo 'America/Los_Angeles' PST-1 day, 16:00:00 STD>), 'CREATE OPENFLOW CONNECTOR', 'SCHEMA', 'TEST_DATA_DB.LAB', 'ROLE', 'TEST_DATA_LAB_ADMIN', 'false', 'SYSADMIN')
+  (datetime.datetime(2026, 12, 18, 0, 7, 33, 674000, tzinfo=<DstTzInfo 'America/Los_Angeles' PST-1 day, 16:00:00 STD>), 'CREATE OPENFLOW RUNTIME', 'SCHEMA', 'TEST_DATA_DB.LAB', 'ROLE', 'TEST_DATA_LAB_ADMIN', 'false', 'SYSADMIN')
+  (datetime.datetime(2026, 12, 18, 0, 7, 33, 613000, tzinfo=<DstTzInfo 'America/Los_Angeles' PST-1 day, 16:00:00 STD>), 'CREATE SEMANTIC VIEW', 'SCHEMA', 'TEST_DATA_DB.LAB', 'ROLE', 'TEST_DATA_LAB_ADMIN', 'false', 'SYSADMIN')
+  ... 共 36 行，仅显示前 10 行
+
+[44] 执行：SHOW GRANTS TO ROLE TEST_DATA_LAB_APP_ROLE...
+  执行成功（无返回行）
+
+================================================================================
+执行完成。

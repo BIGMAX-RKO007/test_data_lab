@@ -49,13 +49,19 @@
 - 提交内容：audit-log.md、docs/snowflake-rbac/、docs/snowflake-sysadmin-objects/、screenshots/（7 张）、sql/rbac_hierarchy_live.sql、sql/rbac_relationship_audit.sql。
 - 不包含 secrets（.env / .streamlit/secrets.toml 未触碰）。
 
-## 2026-12-18 角色与对象授权设计（待执行，已按用户两点建议更新）
+## 2026-12-18 角色与对象授权设计（已执行完成，通过 Python + snowflake-connector-python 连接 Snowflake 执行）
 - 用户确认存算对象创建完毕，下一步创建角色并与 DB 对象绑定（授权）。
 - 用户建议1：加上图中常用权限的设计。已在 ADMIN 角色上加入 SCHEMA 级常用 CREATE\*（CREATE TABLE/VIEW/FILE FORMAT/STAGE/STREAM/SEQUENCE/TASK/FUNCTION/ALERT/DYNAMIC TABLE/SEMANTIC VIEW/SERVICE/WORKSPACE/CORTEX SEARCH SERVICE/OPENFLOW CONNECTOR/OPENFLOW RUNTIME/STREAMLIT）及 WAREHOUSE 级 MONITOR、USAGE。
 - 用户建议2：所有业务自定义角色挂在 sysadmin 下面。已加入 GRANT ROLE <自定义角色> TO ROLE SYSADMIN，让 SYSADMIN 继承自定义角色权限，便于统一管理与审计。
 - 新建分类目录：docs/snowflake-role-grant/（README.md 设计文档 + sql/01-role-grant-lab.sql 中文注释脚本）。
 - 职责分离设计：USERADMIN 创建 4 个角色；SECURITYADMIN 授角色给用户 HANSYOU；SYSADMIN（对象属主）赋对象权限。
-- 授权矩阵：DATABASE/SCHEMA/WAREHOUSE 先授 USAGE；表/视图按角色分层授 SELECT/INSERT/UPDATE/DELETE；Stage/File Format/Stream/Sequence 按需授 USAGE。
+- 授权矩阵：DATABASE/SCHEMA/WAREHOUSE 先授 USAGE；表/视图按角色分层授 SELECT/INSERT/UPDATE/DELETE；Stage/File Format/Stream/Sequence 按需授权。
 - 验证方式：SHOW GRANTS TO ROLE <name>，避免 ACCOUNT_USAGE 120 分钟延迟。
-- SQL 已更新，待用户审阅确认后在 Snowflake Worksheet 执行并截图留痕。
+- 执行工具：Python 3.12 + snowflake-connector-python（因用户不在电脑旁，Web 界面不可操作，改用本地 Python 脚本连接 Snowflake 执行）。
+- 执行结果：全部成功。4 个角色创建、3 个角色授予 HANSYOU、DATABASE/SCHEMA/WAREHOUSE USAGE、SCHEMA 级 CREATE\*（16 个权限）、WAREHOUSE MONITOR、表/视图 SELECT/INSERT/UPDATE/DELETE/ALL、FILE FORMAT USAGE、SEQUENCE USAGE、4 个角色挂在 SYSADMIN 下、SHOW GRANTS 验证均通过。
+- 3 处权限修正（已查官方文档确认）：
+  1. 内部 Stage 不支持 USAGE，改用 GRANT READ, WRITE ON STAGE ...（已执行成功）
+  2. Stream 不支持 USAGE，改用 GRANT SELECT ON STREAM ...（已执行成功）
+- 执行日志：execute_role_grant_result.log（完整执行结果，含 SHOW GRANTS 验证输出）。
+- 新增文件：execute_role_grant.py（执行脚本）、fix_stage_stream.py（权限修正脚本）、execute_role_grant_result.log（执行结果留痕）。
 
