@@ -99,3 +99,13 @@
 - SQL 脚本已更新：`docs/snowflake-role-grant/sql/01-role-grant-lab.sql` 第 3.4 节加入仓库按场景创建和授权语句。
 - README.md 已更新：授权矩阵中 WAREHOUSE 行改为 4 个场景 warehouse；关键经验第 3.2、3.3 点加入仓库场景化和 Adaptive Warehouse 说明。
 
+## 2026-12-18 仓库对象创建与授权目录区分（已执行）
+- 用户要求：区分目录保存 sysadmin 创建 warehouse 的部分与 role 赋权 warehouse 的部分。
+- 区分原则：
+  - `docs/snowflake-sysadmin-objects/sql/01-sysadmin-object-lab.sql`：Warehouse 对象创建（CREATE WAREHOUSE / CREATE RESOURCE MONITOR），属于 SYSADMIN 建数据对象，与 TABLE/VIEW/STAGE 等对象创建放在同一目录。
+  - `docs/snowflake-role-grant/sql/01-role-grant-lab.sql`：Warehouse 权限授权（GRANT USAGE/MONITOR ON WAREHOUSE TO ROLE ...），属于角色赋权，不负责 Warehouse 对象本身的创建。
+- 具体变更：
+  1. `snowflake-sysadmin-objects/sql/01-sysadmin-object-lab.sql`：在第 2 节虚拟仓库之后，新增 2.1 节按场景拆分虚拟仓库，包括资源监控器 TEST_DATA_LAB_MONITOR 和 4 个场景 warehouse（WH_READ/WH_WRITE/WH_ADMIN/WH_APP）的 CREATE 语句；README.md 对象表格新增 5 个对象行。
+  2. `snowflake-role-grant/sql/01-role-grant-lab.sql`：移除重复的第 3 步内容，移除 CREATE WAREHOUSE/CREATE RESOURCE MONITOR（对象创建），仅保留 GRANT USAGE/MONITOR ON WAREHOUSE（权限授权）；README.md 授权矩阵中 WAREHOUSE 行标注“对象创建归 snowflake-sysadmin-objects，本处仅授 USAGE”；关键经验新增第 3.4 点说明 Warehouse 对象创建与授权职责分离。
+- 执行结果：SQL 脚本已按新目录结构整理，无需重新执行（Snowflake 端已执行完毕， warehouse_by_role_result.log 已留痕）。
+

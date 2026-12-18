@@ -19,6 +19,49 @@ CREATE WAREHOUSE IF NOT EXISTS TEST_DATA_LAB_WH
        AUTO_RESUME = TRUE
        COMMENT = 'Test Data Lab 专用计算仓库（SYSADMIN 创建）';
 
+-- 2.1 按场景拆分虚拟仓库（不同角色使用不同 warehouse，成本与权限隔离）
+-- 注意：ap-southeast-2 区域仓库默认为 ADAPTIVE 类型，不支持 INITIALLY_SUSPENDED，
+--       Snowflake 会根据工作负载自动管理挂起/恢复。
+-- 2.1.1 资源监控器（需 ACCOUNTADMIN 角色，用于 ADMIN 仓库成本治理）
+--    如当前角色非 ACCOUNTADMIN，请先执行：USE ROLE ACCOUNTADMIN;
+CREATE RESOURCE MONITOR IF NOT EXISTS TEST_DATA_LAB_MONITOR
+  WITH CREDIT_QUOTA = 100
+       FREQUENCY = MONTHLY
+       START_TIMESTAMP = IMMEDIATELY
+  TRIGGERS ON 80 PERCENT DO NOTIFY
+           ON 100 PERCENT DO SUSPEND
+           ON 110 PERCENT DO SUSPEND_IMMEDIATE
+  COMMENT = 'Test Data Lab 资源监控器（100 信用点/月，80%通知/100%暂停/110%立即暂停）';
+
+-- 2.1.2 只读场景仓库（XSMALL，60 秒自动挂起）→ 授予 TEST_DATA_LAB_READER
+CREATE WAREHOUSE IF NOT EXISTS TEST_DATA_LAB_WH_READ
+  WITH WAREHOUSE_SIZE = 'XSMALL'
+       AUTO_SUSPEND = 60
+       AUTO_RESUME = TRUE
+       COMMENT = 'Read-only scenario warehouse';
+
+-- 2.1.3 读写场景仓库（SMALL，120 秒自动挂起）→ 授予 TEST_DATA_LAB_WRITER
+CREATE WAREHOUSE IF NOT EXISTS TEST_DATA_LAB_WH_WRITE
+  WITH WAREHOUSE_SIZE = 'SMALL'
+       AUTO_SUSPEND = 120
+       AUTO_RESUME = TRUE
+       COMMENT = 'Read-write scenario warehouse';
+
+-- 2.1.4 管理场景仓库（MEDIUM，300 秒自动挂起，关联资源监控器）→ 授予 TEST_DATA_LAB_ADMIN
+CREATE WAREHOUSE IF NOT EXISTS TEST_DATA_LAB_WH_ADMIN
+  WITH WAREHOUSE_SIZE = 'MEDIUM'
+       AUTO_SUSPEND = 300
+       AUTO_RESUME = TRUE
+       RESOURCE_MONITOR = TEST_DATA_LAB_MONITOR
+       COMMENT = 'Admin scenario warehouse with resource monitor';
+
+-- 2.1.5 应用预留仓库（XSMALL，60 秒自动挂起）→ 授予 TEST_DATA_LAB_APP_ROLE
+CREATE WAREHOUSE IF NOT EXISTS TEST_DATA_LAB_WH_APP
+  WITH WAREHOUSE_SIZE = 'XSMALL'
+       AUTO_SUSPEND = 60
+       AUTO_RESUME = TRUE
+       COMMENT = 'App reserved scenario warehouse';
+
 -- 3. 数据库：顶层命名空间与权限容器
 CREATE DATABASE IF NOT EXISTS TEST_DATA_DB
   COMMENT = 'Test Data Lab 数据库';

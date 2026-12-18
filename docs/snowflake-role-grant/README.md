@@ -28,10 +28,10 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | `TEST_DATA_DB` | DATABASE | USAGE | USAGE | USAGE | — | 进入数据库的前置权限 |
 | `TEST_DATA_DB.LAB` | SCHEMA | USAGE | USAGE | USAGE + 常用 CREATE\* | — | 进入 Schema 的前置权限；ADMIN 额外拥有图中常用创建权限 |
-| `TEST_DATA_LAB_WH_READ` | WAREHOUSE | USAGE | — | — | — | 只读场景仓库（XSMALL，60 秒自动挂起），授予 READER |
-| `TEST_DATA_LAB_WH_WRITE` | WAREHOUSE | — | USAGE | — | — | 读写场景仓库（SMALL，120 秒自动挂起），授予 WRITER |
-| `TEST_DATA_LAB_WH_ADMIN` | WAREHOUSE | — | — | USAGE + MONITOR | — | 管理场景仓库（MEDIUM，300 秒自动挂起，关联资源监控器），授予 ADMIN |
-| `TEST_DATA_LAB_WH_APP` | WAREHOUSE | — | — | — | USAGE | 应用预留仓库（XSMALL，60 秒自动挂起），授予 APP_ROLE |
+| `TEST_DATA_LAB_WH_READ` | WAREHOUSE | USAGE | — | — | — | 只读场景仓库（XSMALL，60 秒自动挂起），对象创建归 snowflake-sysadmin-objects，本处仅授 USAGE |
+| `TEST_DATA_LAB_WH_WRITE` | WAREHOUSE | — | USAGE | — | — | 读写场景仓库（SMALL，120 秒自动挂起），对象创建归 snowflake-sysadmin-objects，本处仅授 USAGE |
+| `TEST_DATA_LAB_WH_ADMIN` | WAREHOUSE | — | — | USAGE + MONITOR | — | 管理场景仓库（MEDIUM，300 秒自动挂起，关联资源监控器），对象创建归 snowflake-sysadmin-objects，本处仅授 USAGE+MONITOR |
+| `TEST_DATA_LAB_WH_APP` | WAREHOUSE | — | — | — | USAGE | 应用预留仓库（XSMALL，60 秒自动挂起），对象创建归 snowflake-sysadmin-objects，本处仅授 USAGE |
 | `SAMPLE_EVENTS` | TABLE | SELECT | SELECT/INSERT/UPDATE/DELETE | ALL | — | 核心事件表 |
 | `V_SAMPLE_EVENTS` | VIEW | SELECT | SELECT | SELECT | — | 只读视图，屏蔽敏感列 |
 | `LAB_STAGE` | STAGE | — | READ/WRITE | READ/WRITE | — | 文件暂存区（内部 Stage 不支持 USAGE，使用 READ/WRITE） |
@@ -82,6 +82,7 @@ Snowflake 工作表建议名：`20261218-role-grant-lab.sql`
    - APP_ROLE → TEST_DATA_LAB_WH_APP（XSMALL，60s 挂起）
    - ADMIN 额外拥有 WH_ADMIN 的 MONITOR 权限，可监控仓库使用情况。
 3.3 **Adaptive Warehouse 限制**：ap-southeast-2 区域仓库默认为 ADAPTIVE 类型，不支持 `INITIALLY_SUSPENDED` 和手动 `SUSPEND`，Snowflake 根据工作负载自动管理挂起/恢复。现有 TEST_DATA_LAB_WH 为 ADAPTIVE 类型，已更新 comment 标注。
+3.4 **Warehouse 对象创建与授权职责分离**：Warehouse 对象的 `CREATE WAREHOUSE`（对象创建）归 `snowflake-sysadmin-objects` 目录（SYSADMIN 建对象）；`GRANT USAGE/MONITOR ON WAREHOUSE`（权限授权）归 `snowflake-sysadmin-objects` 目录下的 SQL 文件。本目录（snowflake-role-grant）仅负责 Warehouse 权限的授予，不负责 Warehouse 对象本身的创建。
 4. **所有业务自定义角色挂在 SYSADMIN 下**：`GRANT ROLE <custom> TO ROLE SYSADMIN`，让 SYSADMIN 继承自定义角色权限，便于统一管理与审计。
 5. **`SHOW GRANTS TO ROLE <name>` 验证**：执行完后用 `SHOW GRANTS TO ROLE TEST_DATA_LAB_ADMIN;` 等验证权限是否生效。
 6. **新账号 ACCOUNT_USAGE 延迟最长 120 分钟**：验证授权以 `SHOW GRANTS` + `RESULT_SCAN` 为准，不要依赖 `GRANTS_TO_ROLES` 视图即时查询。

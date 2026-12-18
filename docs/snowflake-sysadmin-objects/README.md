@@ -24,6 +24,11 @@
 | 对象 | 名称 | 意义 | 属主 |
 | --- | --- | --- | --- |
 | WAREHOUSE | `TEST_DATA_LAB_WH` | 虚拟计算仓库：提供查询/加载算力，空闲自动挂起（XSMALL, AUTO_SUSPEND=60）。不查询时基本不计费 | SYSADMIN |
+| WAREHOUSE | `TEST_DATA_LAB_WH_READ` | 只读场景仓库（XSMALL，60 秒自动挂起），按场景拆分以实现成本与权限隔离 | SYSADMIN |
+| WAREHOUSE | `TEST_DATA_LAB_WH_WRITE` | 读写场景仓库（SMALL，120 秒自动挂起），按场景拆分以实现成本与权限隔离 | SYSADMIN |
+| WAREHOUSE | `TEST_DATA_LAB_WH_ADMIN` | 管理场景仓库（MEDIUM，300 秒自动挂起，关联资源监控器），按场景拆分以实现成本与权限隔离 | SYSADMIN |
+| WAREHOUSE | `TEST_DATA_LAB_WH_APP` | 应用预留仓库（XSMALL，60 秒自动挂起），按场景拆分以实现成本与权限隔离 | SYSADMIN |
+| RESOURCE MONITOR | `TEST_DATA_LAB_MONITOR` | 资源监控器：100 信用点/月，80%通知/100%暂停/110%立即暂停，用于 ADMIN 仓库成本治理 | ACCOUNTADMIN（创建） |
 | DATABASE | `TEST_DATA_DB` | 数据库：顶层命名空间与权限容器 | SYSADMIN |
 | SCHEMA | `TEST_DATA_DB.LAB` | Schema：库内对象组织单元，便于按项目隔离 | SYSADMIN |
 | SEQUENCE | `EVENT_SEQ` | 序列：生成唯一递增编号，用作表主键默认值 | SYSADMIN |
