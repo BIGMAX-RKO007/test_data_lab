@@ -28,7 +28,10 @@
 | --- | --- | --- | --- | --- | --- | --- |
 | `TEST_DATA_DB` | DATABASE | USAGE | USAGE | USAGE | — | 进入数据库的前置权限 |
 | `TEST_DATA_DB.LAB` | SCHEMA | USAGE | USAGE | USAGE + 常用 CREATE\* | — | 进入 Schema 的前置权限；ADMIN 额外拥有图中常用创建权限 |
-| `TEST_DATA_LAB_WH` | WAREHOUSE | USAGE | USAGE | USAGE + MONITOR | — | 执行查询所需计算；ADMIN 额外拥有仓库监控 |
+| `TEST_DATA_LAB_WH_READ` | WAREHOUSE | USAGE | — | — | — | 只读场景仓库（XSMALL，60 秒自动挂起），授予 READER |
+| `TEST_DATA_LAB_WH_WRITE` | WAREHOUSE | — | USAGE | — | — | 读写场景仓库（SMALL，120 秒自动挂起），授予 WRITER |
+| `TEST_DATA_LAB_WH_ADMIN` | WAREHOUSE | — | — | USAGE + MONITOR | — | 管理场景仓库（MEDIUM，300 秒自动挂起，关联资源监控器），授予 ADMIN |
+| `TEST_DATA_LAB_WH_APP` | WAREHOUSE | — | — | — | USAGE | 应用预留仓库（XSMALL，60 秒自动挂起），授予 APP_ROLE |
 | `SAMPLE_EVENTS` | TABLE | SELECT | SELECT/INSERT/UPDATE/DELETE | ALL | — | 核心事件表 |
 | `V_SAMPLE_EVENTS` | VIEW | SELECT | SELECT | SELECT | — | 只读视图，屏蔽敏感列 |
 | `LAB_STAGE` | STAGE | — | READ/WRITE | READ/WRITE | — | 文件暂存区（内部 Stage 不支持 USAGE，使用 READ/WRITE） |
@@ -72,6 +75,13 @@ Snowflake 工作表建议名：`20261218-role-grant-lab.sql`
 2. **对象权限归对象属主**：只有对象属主（或持有 `MANAGE GRANTS` 的角色）才能 `GRANT <privilege> ON <object> TO <role>`。本次对象属主为 SYSADMIN，故第 3 步切回 SYSADMIN。
 3. **必须先授 USAGE**：对 DATABASE、SCHEMA、WAREHOUSE 必须先授 `USAGE`，角色才能“进入”并使用下层对象。
 3.1 **Stage/File Format/Stream 权限特殊性**：内部 Stage 不支持 `USAGE`，需用 `READ, WRITE`；Stream 不支持 `USAGE`，需用 `SELECT`。已在脚本中修正。
+3.2 **Warehouse 按场景拆分**：不同角色使用不同 warehouse，实现成本与权限隔离。
+   - READER → TEST_DATA_LAB_WH_READ（XSMALL，60s 挂起）
+   - WRITER → TEST_DATA_LAB_WH_WRITE（SMALL，120s 挂起）
+   - ADMIN → TEST_DATA_LAB_WH_ADMIN（MEDIUM，300s 挂起，关联资源监控器）
+   - APP_ROLE → TEST_DATA_LAB_WH_APP（XSMALL，60s 挂起）
+   - ADMIN 额外拥有 WH_ADMIN 的 MONITOR 权限，可监控仓库使用情况。
+3.3 **Adaptive Warehouse 限制**：ap-southeast-2 区域仓库默认为 ADAPTIVE 类型，不支持 `INITIALLY_SUSPENDED` 和手动 `SUSPEND`，Snowflake 根据工作负载自动管理挂起/恢复。现有 TEST_DATA_LAB_WH 为 ADAPTIVE 类型，已更新 comment 标注。
 4. **所有业务自定义角色挂在 SYSADMIN 下**：`GRANT ROLE <custom> TO ROLE SYSADMIN`，让 SYSADMIN 继承自定义角色权限，便于统一管理与审计。
 5. **`SHOW GRANTS TO ROLE <name>` 验证**：执行完后用 `SHOW GRANTS TO ROLE TEST_DATA_LAB_ADMIN;` 等验证权限是否生效。
 6. **新账号 ACCOUNT_USAGE 延迟最长 120 分钟**：验证授权以 `SHOW GRANTS` + `RESULT_SCAN` 为准，不要依赖 `GRANTS_TO_ROLES` 视图即时查询。

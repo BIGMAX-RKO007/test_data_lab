@@ -82,3 +82,20 @@
 - 执行日志：docs/snowflake-role-grant/py/execute_role_grant_result.log（完整执行结果，含 SHOW GRANTS 验证输出）。
 - 新增文件：docs/snowflake-role-grant/py/execute_role_grant.py（执行脚本）、docs/snowflake-role-grant/py/fix_stage_stream.py（权限修正脚本）、docs/snowflake-role-grant/py/execute_role_grant_result.log（执行结果留痕）。
 
+## 2026-12-18 仓库按场景拆分（已执行完成，通过 Python + snowflake-connector-python 连接 Snowflake 执行）
+- 用户建议：补充和修改为不同场景下，分别创建不同配置的 warehouse，以便后期对不同角色赋予不同的 warehouse。
+- 执行脚本：`docs/snowflake-role-grant/py/create_warehouses_by_role.py`
+- 执行结果留痕：`docs/snowflake-role-grant/py/warehouse_by_role_result.log`
+- 执行结果：全部成功。
+  1. 现有 TEST_DATA_LAB_WH：更新 comment 为 "Existing warehouse (ADAPTIVE, auto-managed by Snowflake)"，说明为 Adaptive 类型，Snowflake 自动管理挂起/恢复，无法手动设 INITIALLY_SUSPENDED。
+  2. 创建资源监控器 TEST_DATA_LAB_MONITOR：100 信用点/月，FREQUENCY=MONTHLY，触发器 80% DO NOTIFY / 100% DO SUSPEND / 110% DO SUSPEND_IMMEDIATE。
+  3. 创建 4 个场景 warehouse（全部 ADAPTIVE 类型，AUTO_RESUME=TRUE）：
+     - TEST_DATA_LAB_WH_READ：XSMALL，AUTO_SUSPEND=60，授予 TEST_DATA_LAB_READER USAGE
+     - TEST_DATA_LAB_WH_WRITE：SMALL，AUTO_SUSPEND=120，授予 TEST_DATA_LAB_WRITER USAGE
+     - TEST_DATA_LAB_WH_ADMIN：MEDIUM，AUTO_SUSPEND=300，RESOURCE_MONITOR=TEST_DATA_LAB_MONITOR，授予 TEST_DATA_LAB_ADMIN USAGE + MONITOR
+     - TEST_DATA_LAB_WH_APP：XSMALL，AUTO_SUSPEND=60，授予 TEST_DATA_LAB_APP_ROLE USAGE
+  4. 验证：SHOW WAREHOUSES LIKE 'TEST_DATA_LAB_WH%' 返回 5 个仓库；SHOW GRANTS ON WAREHOUSE 确认每个 warehouse 仅对应角色拥有 USAGE；SHOW RESOURCE MONITORS 确认监控器正常。
+- Adaptive Warehouse 限制：ap-southeast-2 区域仓库默认为 ADAPTIVE 类型，不支持 INITIALLY_SUSPENDED 和手动 SUSPEND，Snowflake 根据工作负载自动管理挂起/恢复。此限制已在脚本注释和 README 中说明。
+- SQL 脚本已更新：`docs/snowflake-role-grant/sql/01-role-grant-lab.sql` 第 3.4 节加入仓库按场景创建和授权语句。
+- README.md 已更新：授权矩阵中 WAREHOUSE 行改为 4 个场景 warehouse；关键经验第 3.2、3.3 点加入仓库场景化和 Adaptive Warehouse 说明。
+
