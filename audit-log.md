@@ -49,3 +49,11 @@
 - 提交内容：audit-log.md、docs/snowflake-rbac/、docs/snowflake-sysadmin-objects/、screenshots/（7 张）、sql/rbac_hierarchy_live.sql、sql/rbac_relationship_audit.sql。
 - 不包含 secrets（.env / .streamlit/secrets.toml 未触碰）。
 
+## 2026-12-18 角色与对象授权设计（待执行）
+- 用户确认存算对象创建完毕，下一步创建角色并与 DB 对象绑定（授权）。
+- 新建分类目录：docs/snowflake-role-grant/（README.md 设计文档 + sql/01-role-grant-lab.sql 中文注释脚本）。
+- 职责分离设计：USERADMIN 创建 4 个角色（TEST_DATA_LAB_READER / WRITER / ADMIN / APP_ROLE）；SECURITYADMIN 授角色给用户 HANSYOU；SYSADMIN（对象属主）赋对象权限（USAGE/SELECT/INSERT/UPDATE/DELETE/ALL）。
+- 授权矩阵：DATABASE/SCHEMA/WAREHOUSE 先授 USAGE；表/视图按角色分层授 SELECT/INSERT/UPDATE/DELETE；Stage/File Format/Stream/Sequence 按需授 USAGE。
+- 验证方式：SHOW GRANTS TO ROLE <name>，避免 ACCOUNT_USAGE 120 分钟延迟。
+- SQL 已就绪，待用户确认后在 Snowflake Worksheet 执行并截图留痕。
+
