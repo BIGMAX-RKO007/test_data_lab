@@ -109,3 +109,17 @@
   2. `snowflake-role-grant/sql/01-role-grant-lab.sql`：移除重复的第 3 步内容，移除 CREATE WAREHOUSE/CREATE RESOURCE MONITOR（对象创建），仅保留 GRANT USAGE/MONITOR ON WAREHOUSE（权限授权）；README.md 授权矩阵中 WAREHOUSE 行标注“对象创建归 snowflake-sysadmin-objects，本处仅授 USAGE”；关键经验新增第 3.4 点说明 Warehouse 对象创建与授权职责分离。
 - 执行结果：SQL 脚本已按新目录结构整理，无需重新执行（Snowflake 端已执行完毕， warehouse_by_role_result.log 已留痕）。
 
+## 2026-12-18 Python 脚本目录拆分（按对象创建 vs 权限授权职责分离）
+- 用户要求：Python 脚本也需区分目录，保存 sysadmin 创建 warehouse 的部分与 role 赋权 warehouse 的部分。
+- 区分原则：
+  - `docs/snowflake-sysadmin-objects/py/`：Warehouse 对象创建相关的 Python 脚本（CREATE WAREHOUSE / CREATE RESOURCE MONITOR），属于 SYSADMIN 建数据对象。
+  - `docs/snowflake-role-grant/py/`：角色授权相关的 Python 脚本（GRANT ROLE / GRANT USAGE / 权限修正），属于角色赋权。
+- 具体变更：
+  1. `docs/snowflake-sysadmin-objects/py/create_warehouses_by_role.py`：创建 4 个场景 warehouse + 资源监控器（对象创建，从 role-grant/py 移动过来）。
+  2. `docs/snowflake-sysadmin-objects/py/check_warehouses.py`：查询 warehouse 状态（对象相关，从 role-grant/py 移动过来）。
+  3. `docs/snowflake-sysadmin-objects/py/warehouse_by_role_result.log`：warehouse 执行结果留痕（从 role-grant/py 移动过来）。
+  4. `docs/snowflake-role-grant/py/execute_role_grant.py`：角色与对象授权执行脚本（保留在 role-grant/py）。
+  5. `docs/snowflake-role-grant/py/fix_stage_stream.py`：Stage/Stream 权限修正脚本（保留在 role-grant/py）。
+  6. `docs/snowflake-role-grant/py/execute_role_grant_result.log`：角色授权执行结果留痕（保留在 role-grant/py）。
+- 两个 README.md 的产出与留痕表格已同步更新 Python 脚本路径。
+

@@ -42,6 +42,7 @@
 - `SELECT * FROM SAMPLE_EVENTS` 返回 2 行，JSON 载荷正确落进 `VARIANT`（截图 07）。
 - `SHOW STREAMS` 显示 `owner = SYSADMIN`（截图 07），证明 `USE ROLE SYSADMIN` 生效。
 - `SHOW WAREHOUSES` 可见 `TEST_DATA_LAB_WH` 已创建并通过验证。
+- `SHOW WAREHOUSES LIKE 'TEST_DATA_LAB_WH%'` 可见 5 个仓库（WH/WH_READ/WH_WRITE/WH_ADMIN/WH_APP），均由 SYSADMIN/ACCOUNTADMIN 拥有 OWNERSHIP。
 
 ## 3. 踩坑与修正（已查官方文档）
 
@@ -51,11 +52,20 @@
   官方案例写法为 `INSERT INTO t SELECT column1, PARSE_JSON(column2) FROM VALUES (...) AS vals;`。
 - 修正后 Run All 成功；脚本与截图均留痕，未删除。
 
+- Warehouse 按场景拆分与 Adaptive 类型限制：
+  - ap-southeast-2 区域仓库默认为 ADAPTIVE 类型，不支持 `INITIALLY_SUSPENDED` 和手动 `SUSPEND`，Snowflake 根据工作负载自动管理挂起/恢复。
+  - 现有 `TEST_DATA_LAB_WH` 为 ADAPTIVE 类型，已更新 comment 标注。
+  - 新建 4 个场景 warehouse（WH_READ/WH_WRITE/WH_ADMIN/WH_APP）也均为 ADAPTIVE 类型，已在脚本注释中说明。
+  - WH_ADMIN 关联资源监控器 `TEST_DATA_LAB_MONITOR`（100 信用点/月，80%通知/100%暂停/110%立即暂停），用于成本治理。
+
 ## 4. 产出与留痕
 
 | 类型 | 位置 |
 | --- | --- |
 | 中文注释 SQL（执行版） | `sql/01-sysadmin-object-lab.sql` |
+| Python 执行脚本（Warehouse 对象创建） | `py/create_warehouses_by_role.py` |
+| Python 查询脚本（Warehouse 状态检查） | `py/check_warehouses.py` |
+| 执行结果留痕 | `py/warehouse_by_role_result.log` |
 | Snowflake 工作表 | `20261213-sysadmin-object-lab.sql`（保留未删除） |
 | 截图 | `../../screenshots/20261213-06-parse-json-error.jpg`、`20261213-07-sysadmin-objects-success.jpg` |
 | 日志 | `../../audit-log.md` |
