@@ -18,8 +18,8 @@
 | 角色 | 用途 | 允许的对象操作 |
 | --- | --- | --- |
 | `TEST_DATA_LAB_READER` | 只读消费者 | SELECT 表、视图 |
-| `TEST_DATA_LAB_WRITER` | 读写操作员 | SELECT / INSERT / UPDATE / DELETE 表；USAGE Stage/File Format |
-| `TEST_DATA_LAB_ADMIN` | 实验室管理员 | 对所有实验对象完整权限（含 STREAM、序列） |
+| `TEST_DATA_LAB_WRITER` | 读写操作员 | SELECT / INSERT / UPDATE / DELETE 表；USAGE Stage/File Format/Sequence |
+| `TEST_DATA_LAB_ADMIN` | 实验室管理员 | 对所有实验对象完整权限，含 SCHEMA 级常用创建权限（参考图中常用权限） |
 | `TEST_DATA_LAB_APP_ROLE` | 应用/流程角色 | 预留，后续按最小权限补充 |
 
 ### 2.2 授权矩阵（角色 → DB 对象）
@@ -27,16 +27,28 @@
 | 对象 | 对象类型 | READER | WRITER | ADMIN | APP_ROLE | 说明 |
 | --- | --- | --- | --- | --- | --- | --- |
 | `TEST_DATA_DB` | DATABASE | USAGE | USAGE | USAGE | — | 进入数据库的前置权限 |
-| `TEST_DATA_DB.LAB` | SCHEMA | USAGE | USAGE | USAGE | — | 进入 Schema 的前置权限 |
-| `TEST_DATA_LAB_WH` | WAREHOUSE | USAGE | USAGE | USAGE | — | 执行查询所需计算 |
-| `SAMPLE_EVENTS` | TABLE | SELECT | SELECT/INSERT/UPDATE/DELETE | 全部 | — | 核心事件表 |
+| `TEST_DATA_DB.LAB` | SCHEMA | USAGE | USAGE | USAGE + 常用 CREATE\* | — | 进入 Schema 的前置权限；ADMIN 额外拥有图中常用创建权限 |
+| `TEST_DATA_LAB_WH` | WAREHOUSE | USAGE | USAGE | USAGE + MONITOR | — | 执行查询所需计算；ADMIN 额外拥有仓库监控 |
+| `SAMPLE_EVENTS` | TABLE | SELECT | SELECT/INSERT/UPDATE/DELETE | ALL | — | 核心事件表 |
 | `V_SAMPLE_EVENTS` | VIEW | SELECT | SELECT | SELECT | — | 只读视图，屏蔽敏感列 |
 | `LAB_STAGE` | STAGE | — | USAGE | USAGE | — | 文件暂存区 |
 | `CSV_LAB_FORMAT` | FILE FORMAT | — | USAGE | USAGE | — | CSV 解析规则 |
 | `SAMPLE_EVENTS_STREAM` | STREAM | — | — | USAGE | — | 变更数据捕获（CDC） |
 | `EVENT_SEQ` | SEQUENCE | — | USAGE | USAGE | — | 主键序列 |
 
-### 2.3 用户 → 角色
+### 2.3 角色层级（自定义角色挂在 SYSADMIN 下）
+
+| 子角色（被授予） | 父角色（继承者） | 说明 |
+| --- | --- | --- |
+| `TEST_DATA_LAB_READER` | `SYSADMIN` | SYSADMIN 继承只读角色权限 |
+| `TEST_DATA_LAB_WRITER` | `SYSADMIN` | SYSADMIN 继承读写角色权限 |
+| `TEST_DATA_LAB_ADMIN` | `SYSADMIN` | SYSADMIN 继承管理员角色权限 |
+| `TEST_DATA_LAB_APP_ROLE` | `SYSADMIN` | SYSADMIN 继承应用角色权限 |
+
+实现方式：`GRANT ROLE <自定义角色> TO ROLE SYSADMIN;`  
+效果：`SYSADMIN` 可继承所有业务自定义角色的权限，便于统一管理、审计与日常运维；日常操作也可退出 `ACCOUNTADMIN`，改用 `SYSADMIN`。
+
+### 2.4 用户 → 角色
 
 | 用户 | 被授予角色 |
 | --- | --- |
@@ -51,15 +63,17 @@ Snowflake 工作表建议名：`20261218-role-grant-lab.sql`
 
 1. `USE ROLE USERADMIN;` → `CREATE ROLE ...`（创建 4 个角色）
 2. `USE ROLE SECURITYADMIN;` → `GRANT ROLE ... TO USER HANSYOU;`
-3. `USE ROLE SYSADMIN;` → `GRANT USAGE ON DATABASE/SCHEMA/WAREHOUSE ...; GRANT SELECT/INSERT/... ON TABLE/VIEW/STAGE/... TO ROLE ...`
+3. `USE ROLE SYSADMIN;` → `GRANT USAGE/SELECT/INSERT/UPDATE/DELETE/ALL/CREATE\*/MONITOR ON <对象> TO ROLE ...`；再 `GRANT ROLE <自定义角色> TO ROLE SYSADMIN;`
+4. `SHOW GRANTS TO ROLE <name>` 验证
 
 ## 4. 关键经验（正确做法）
 
 1. **角色创建归 USERADMIN/SECURITYADMIN/ACCOUNTADMIN**：SYSADMIN 默认不能 `CREATE ROLE`，必须先切回具备权限的角色。
 2. **对象权限归对象属主**：只有对象属主（或持有 `MANAGE GRANTS` 的角色）才能 `GRANT <privilege> ON <object> TO <role>`。本次对象属主为 SYSADMIN，故第 3 步切回 SYSADMIN。
 3. **必须先授 USAGE**：对 DATABASE、SCHEMA、WAREHOUSE 必须先授 `USAGE`，角色才能“进入”并使用下层对象。
-4. **`SHOW GRANTS TO ROLE <name>` 验证**：执行完后用 `SHOW GRANTS TO ROLE TEST_DATA_LAB_ADMIN;` 等验证权限是否生效。
-5. **新账号 ACCOUNT_USAGE 延迟最长 120 分钟**：验证授权以 `SHOW GRANTS` + `RESULT_SCAN` 为准，不要依赖 `GRANTS_TO_ROLES` 视图即时查询。
+4. **所有业务自定义角色挂在 SYSADMIN 下**：`GRANT ROLE <custom> TO ROLE SYSADMIN`，让 SYSADMIN 继承自定义角色权限，便于统一管理与审计。
+5. **`SHOW GRANTS TO ROLE <name>` 验证**：执行完后用 `SHOW GRANTS TO ROLE TEST_DATA_LAB_ADMIN;` 等验证权限是否生效。
+6. **新账号 ACCOUNT_USAGE 延迟最长 120 分钟**：验证授权以 `SHOW GRANTS` + `RESULT_SCAN` 为准，不要依赖 `GRANTS_TO_ROLES` 视图即时查询。
 
 ## 5. 产出与留痕
 
