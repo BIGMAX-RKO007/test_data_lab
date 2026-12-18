@@ -58,6 +58,23 @@
 - 授权矩阵：DATABASE/SCHEMA/WAREHOUSE 先授 USAGE；表/视图按角色分层授 SELECT/INSERT/UPDATE/DELETE；Stage/File Format/Stream/Sequence 按需授权。
 - 验证方式：SHOW GRANTS TO ROLE <name>，避免 ACCOUNT_USAGE 120 分钟延迟。
 - 执行工具：Python 3.12 + snowflake-connector-python（因用户不在电脑旁，Web 界面不可操作，改用本地 Python 脚本连接 Snowflake 执行）。
+- Python 连接 Snowflake 步骤记录：
+  1. 检查本地环境：Python 3.12.15（C:\Users\FX\AppData\Local\mise\installs\python\3.12.15\python.exe），pip 可用。
+  2. 安装依赖：`pip install snowflake-connector-python --quiet`，安装成功。
+  3. 测试联通：使用 account='nqmuyih-zd49383'、user='hansyou'、password='SuperCoffee!2026'、region='ap-southeast-2'、warehouse='TEST_DATA_LAB_WH'、database='TEST_DATA_DB'、schema='LAB' 连接，执行 `SELECT CURRENT_USER(), CURRENT_ROLE(), CURRENT_DATABASE(), CURRENT_SCHEMA(), CURRENT_WAREHOUSE()`，返回 `('HANSYOU', 'ACCOUNTADMIN', 'TEST_DATA_DB', 'LAB', 'TEST_DATA_LAB_WH')`，联通正常。
+     - 注意：account 标识符需用连字符 `-` 代替斜杠 `/`（如 `nqmuyih-zd49383`），否则报 `251007: Invalid character '/' in account identifier`。
+     - 参数 `region` 为未知参数会抛 UserWarning，不影响连接，可忽略。
+  4. 编写执行脚本 `docs/snowflake-role-grant/py/execute_role_grant.py`：
+     - 读取 SQL 文件，按分号分割语句；
+     - 过滤纯注释语句（仅以 `--` 开头的行）；
+     - 逐条执行，捕获 `SHOW` 等查询的返回结果并记录；
+     - 执行结果写入 `docs/snowflake-role-grant/py/execute_role_grant_result.log`。
+  5. 执行 SQL 脚本：44 条可执行语句全部成功，包括角色创建、角色授予、对象权限授予、角色挂在 SYSADMIN 下、SHOW GRANTS 验证。
+  6. 权限修正脚本 `docs/snowflake-role-grant/py/fix_stage_stream.py`：
+     - Stage 不支持 USAGE，改用 `GRANT READ, WRITE ON STAGE ...`（2 条成功）；
+     - Stream 不支持 USAGE，改用 `GRANT SELECT ON STREAM ...`（1 条成功）；
+     - 尝试 `GRANT OWNERSHIP ON STREAM` 失败（存在依赖授权，需先 REVOKE），已跳过。
+  7. 执行结果留痕：`docs/snowflake-role-grant/py/execute_role_grant_result.log` 包含所有 44 条语句的执行结果和 5 次 SHOW GRANTS 的完整验证输出。
 - 执行结果：全部成功。4 个角色创建、3 个角色授予 HANSYOU、DATABASE/SCHEMA/WAREHOUSE USAGE、SCHEMA 级 CREATE\*（16 个权限）、WAREHOUSE MONITOR、表/视图 SELECT/INSERT/UPDATE/DELETE/ALL、FILE FORMAT USAGE、SEQUENCE USAGE、4 个角色挂在 SYSADMIN 下、SHOW GRANTS 验证均通过。
 - 3 处权限修正（已查官方文档确认）：
   1. 内部 Stage 不支持 USAGE，改用 GRANT READ, WRITE ON STAGE ...（已执行成功）
