@@ -82,6 +82,9 @@ Snowflake 工作表建议名：`20261218-role-grant-lab.sql`
 | --- | --- |
 | 设计文档 | `docs/snowflake-role-grant/README.md` |
 | 中文注释 SQL | `docs/snowflake-role-grant/sql/01-role-grant-lab.sql` |
+| Python 执行脚本 | `docs/snowflake-role-grant/py/execute_role_grant.py` |
+| Python 权限修正脚本 | `docs/snowflake-role-grant/py/fix_stage_stream.py` |
+| 执行结果留痕 | `docs/snowflake-role-grant/py/execute_role_grant_result.log` |
 | Snowflake 工作表 | `20261218-role-grant-lab.sql`（执行后保留未删除） |
 | 验证截图 | `../../screenshots/`（执行后补充） |
 | 操作日志 | `../../audit-log.md` |

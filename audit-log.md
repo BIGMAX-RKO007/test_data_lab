@@ -62,6 +62,6 @@
 - 3 处权限修正（已查官方文档确认）：
   1. 内部 Stage 不支持 USAGE，改用 GRANT READ, WRITE ON STAGE ...（已执行成功）
   2. Stream 不支持 USAGE，改用 GRANT SELECT ON STREAM ...（已执行成功）
-- 执行日志：execute_role_grant_result.log（完整执行结果，含 SHOW GRANTS 验证输出）。
-- 新增文件：execute_role_grant.py（执行脚本）、fix_stage_stream.py（权限修正脚本）、execute_role_grant_result.log（执行结果留痕）。
+- 执行日志：docs/snowflake-role-grant/py/execute_role_grant_result.log（完整执行结果，含 SHOW GRANTS 验证输出）。
+- 新增文件：docs/snowflake-role-grant/py/execute_role_grant.py（执行脚本）、docs/snowflake-role-grant/py/fix_stage_stream.py（权限修正脚本）、docs/snowflake-role-grant/py/execute_role_grant_result.log（执行结果留痕）。
 
