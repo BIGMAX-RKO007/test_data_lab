@@ -15,6 +15,7 @@
 - `docs/snowflake-dashboard-demo/dashboard-tutorial.md`：基于 `XBRL_METRICS_SAMPLE` 31 行数据的 Snowsight Dashboard 展示教程
 - `docs/snowflake-dashboard-demo/XBRL_METRICS_SAMPLE.md`：样本表说明与完整 SQL 脚本
 - `docs/snowflake-dashboard-demo/sql/02-metrics-sample-insert.sql`：样本表的完整建表与 INSERT 语句脚本
+- `docs/snowflake-dashboard-demo/streamlit-xbrl-demo.md`：基于同一批数据的 Streamlit 可视化方案（与 Snowsight Dashboard 的差异对比）
 
 ---
 
