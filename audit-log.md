@@ -148,5 +148,6 @@
 - 新增 Streamlit 可视化方案文档 `docs/snowflake-dashboard-demo/streamlit-xbrl-demo.md`，对比 Streamlit 与 Snowsight Dashboard 的差异点。
 - 方案描述了基于同一批 XBRL 数据（Snowflake 表 `XBRL_METRICS_SAMPLE` 前 31 行）的 Streamlit 可视化（指标卡、柱状图、数据表格）；代码已内联在文档中，不再单独存 `streamlit_xbrl_demo.py` 文件。
 - 数据源统一为 Snowflake 表 `XBRL_METRICS_SAMPLE`；连接参数通过环境变量提供，避免硬编码。
+- 在 SiS 模式下，无需配置连接参数：代码会优先通过 `snowflake.snowpark.context.get_active_session()` 复用当前 active session；本地模式才回退到环境变量连接。
 
 

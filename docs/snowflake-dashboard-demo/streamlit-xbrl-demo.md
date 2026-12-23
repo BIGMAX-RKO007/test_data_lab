@@ -25,23 +25,39 @@ import os
 import sys
 
 import streamlit as st
-import snowflake.connector
 
 sys.stdout.reconfigure(encoding='utf-8')
-
-# Snowflake 连接参数（建议通过环境变量提供，避免硬编码）
-ACCOUNT = os.environ.get('SF_ACCOUNT', 'nqmuyih-zd49383')
-USER = os.environ.get('SF_USER', 'hansyou')
-PASSWORD = os.environ.get('SF_PASSWORD', '')
-WAREHOUSE = os.environ.get('SF_WAREHOUSE', 'TEST_DATA_LAB_WH_WRITE')
-DATABASE = os.environ.get('SF_DATABASE', 'TEST_DATA_DB')
-SCHEMA = os.environ.get('SF_SCHEMA', 'DASHBOARD_DEMO')
 
 # 只取前 31 行数据（与 XBRL_METRICS_SAMPLE 一致）
 SAMPLE_ROW_LIMIT = 31
 
+def detect_sis_session():
+    """SiS 环境下复用当前用户 Snowflake session；本地返回 None。"""
+    try:
+        from snowflake.snowpark.context import get_active_session
+        return get_active_session()
+    except Exception:
+        return None
+
 def load_sample_data(limit: int = SAMPLE_ROW_LIMIT) -> list[dict]:
     """从 Snowflake 表 XBRL_METRICS_SAMPLE 读取前 limit 行数据。"""
+    sis_session = detect_sis_session()
+    if sis_session is not None:
+        # SiS 模式：直接使用 active session
+        cur = sis_session.sql(f"SELECT * FROM TEST_DATA_DB.DASHBOARD_DEMO.XBRL_METRICS_SAMPLE LIMIT {limit}")
+        rows = [dict(zip([d[0] for d in cur.description], row)) for row in cur.fetchallall()]
+        return rows
+
+    # 本地模式：通过 snowflake-connector 连接
+    import snowflake.connector
+
+    ACCOUNT = os.environ.get('SF_ACCOUNT', 'nqmuyih-zd49383')
+    USER = os.environ.get('SF_USER', 'hansyou')
+    PASSWORD = os.environ.get('SF_PASSWORD', '')
+    WAREHOUSE = os.environ.get('SF_WAREHOUSE', 'TEST_DATA_LAB_WH_WRITE')
+    DATABASE = os.environ.get('SF_DATABASE', 'TEST_DATA_DB')
+    SCHEMA = os.environ.get('SF_SCHEMA', 'DASHBOARD_DEMO')
+
     conn = snowflake.connector.connect(
         account=ACCOUNT,
         user=USER,
@@ -112,4 +128,4 @@ def main() -> None:
 
 - 数据源为 Snowflake 表 `XBRL_METRICS_SAMPLE`（`TEST_DATA_DB.DASHBOARD_DEMO` 架构）。
 - `METRIC_VALUE` 中含有引号时会被清理后转为 float；非数值行被忽略。
-- 连接参数通过环境变量提供（`SF_ACCOUNT`、`SF_USER`、`SF_PASSWORD`、`SF_WAREHOUSE`、`SF_DATABASE`、`SF_SCHEMA`），避免硬编码。
+- 在 SiS（Streamlit in Snowflake）模式下，无需配置连接参数，直接复用当前 active session；本地模式需通过环境变量提供连接参数（`SF_ACCOUNT`、`SF_USER`、`SF_PASSWORD`、`SF_WAREHOUSE`、`SF_DATABASE`、`SF_SCHEMA`）。
