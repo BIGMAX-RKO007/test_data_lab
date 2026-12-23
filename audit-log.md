@@ -5,8 +5,8 @@
 - 规则：页面点击=截图；SQL=在 Snowflake Worksheet 中保存执行，不删除；其他操作=记录到本日志。
 
 ## 2026-12-19 16:00 新增 XBRL_METRICS_SAMPLE 样本表
-- 根据用户要求，从原始表 `XBRL_METRICS_TABLE` 复制前 31 行数据，创建了新表 `XBRL_METRICS_SAMPLE`。
-- 将该新表中所有行的 `METRIC_VALUE` 统一更新为 `384373`。
+- 根据用户要求，从原始表 `XBRL_METRICS_TABLE` 复制前 31 行数据，创建了新表 `XBRL_METRICS_SAMPLE`，**未修改任何数据值**（后续修正：不再把 METRIC_VALUE 统一更新为 384373）。
+- 完整建表语句和 31 行 INSERT 语句已归档至 `docs/snowflake-dashboard-demo/sql/02-metrics-sample-insert.sql` 及 `docs/snowflake-dashboard-demo/XBRL_METRICS_SAMPLE.md`。
 - 对应文档已归档至 `docs/snowflake-dashboard-demo/XBRL_METRICS_SAMPLE.md`。
 
 ## 2026-12-13 后续

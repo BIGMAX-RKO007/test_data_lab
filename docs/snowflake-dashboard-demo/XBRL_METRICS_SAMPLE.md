@@ -8,7 +8,7 @@
 - `docs/snowflake-dashboard-demo/sql/02-metrics-sample-insert.sql`
 该文件可直接在 Snowflake Worksheet 中执行（包含 `USE ROLE SYSADMIN; ...` 及完整 `CREATE TABLE` / `INSERT INTO ... VALUES` 语句）。
 
-若需要从原始表复制并更新值，可用以下核心 SQL：
+若需要从原始表复制并更新值，可用以下核心 SQL（仅保留前 31 行，不修改任何数据值）：
 ```sql
 -- 切换到对应的库和架构
 USE ROLE SYSADMIN;
@@ -21,13 +21,8 @@ CREATE OR REPLACE TABLE XBRL_METRICS_SAMPLE AS
 SELECT * FROM (
     SELECT TOP 31 * FROM XBRL_METRICS_TABLE
 );
-
--- 2. 将样本表中的指标值统一更新为 384373
-UPDATE XBRL_METRICS_SAMPLE 
-SET METRIC_VALUE = '384373'
-WHERE METRIC_VALUE IS NOT NULL;
 ```
 
 ## 3. 验证结果
 - **行数**：31 行
-- **`METRIC_VALUE` 取值**：统一为 `'384373'`
+- **`METRIC_VALUE` 取值**：保持与原始表一致（未做任何修改）
