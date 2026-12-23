@@ -16,11 +16,9 @@
 
 ---
 
----
-
 ## 2. 代码示例（内联，不单独存文件）
 
-核心逻辑如下（可直接复制到 `streamlit_xbrl_demo.py` 中运行）：
+核心逻辑如下（可直接复制到任意 Python 文件中运行）：
 
 ```python
 import csv
