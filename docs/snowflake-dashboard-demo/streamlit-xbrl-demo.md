@@ -1,6 +1,6 @@
 # Streamlit XBRL 可视化方案（基于 XBRL_METRICS_SAMPLE 31 行数据）
 
-本文档描述一个基于同一批 XBRL 财务指标数据的 Streamlit 可视化应用，与之前在 Snowsight 中创建的 Dashboard 形成对比。
+本文档描述一个基于同一批 XBRL 财务指标数据的 Streamlit 可视化应用，与之前在 Snowsight 中创建的 Dashboard 形成对比。数据源与 Dashboard 一致：均为 Snowflake 表 `TEST_DATA_DB.DASHBOARD_DEMO.XBRL_METRICS_SAMPLE`。
 
 ---
 
@@ -9,10 +9,10 @@
 | 方面 | Snowsight Dashboard | Streamlit 应用（本方案） |
 |------|--------------------|------------------------|
 | 运行方式 | 云端 Snowsight 界面 | 本地 Python 应用（Streamlit 本地运行） |
-| 数据源 | Snowflake 表 `XBRL_METRICS_SAMPLE` | 本地 CSV 文件（`data/XBRL_TO_CSV/jpcrp030000-asr-001_E05438-000_2026-03-31_01_2026-06-19.csv`） |
+| 数据源 | Snowflake 表 `XBRL_METRICS_SAMPLE` | Snowflake 表 `XBRL_METRICS_SAMPLE`（相同） |
 | 交互能力 | 拖拽配置图表 | 原生组件：指标卡（`st.metric`）、柱状图（`st.bar_chart`）、数据表格（`st.dataframe`） |
 | 数据量 | 31 行（样本） | 31 行（样本） |
-| 环境依赖 | 浏览器 + Snowflake 会话 | Python + Streamlit 本地运行 |
+| 环境依赖 | 浏览器 + Snowflake 会话 | Python + Streamlit 本地运行 + Snowflake 连接参数（环境变量） |
 
 ---
 
@@ -21,32 +21,49 @@
 核心逻辑如下（可直接复制到任意 Python 文件中运行）：
 
 ```python
-import csv
+import os
 import sys
-from pathlib import Path
+
 import streamlit as st
+import snowflake.connector
 
 sys.stdout.reconfigure(encoding='utf-8')
 
-DATA_PATH = Path(__file__).resolve().parent / "data" / "XBRL_TO_CSV" / "jpcrp030000-asr-001_E05438-000_2026-03-31_01_2026-06-19.csv"
+# Snowflake 连接参数（建议通过环境变量提供，避免硬编码）
+ACCOUNT = os.environ.get('SF_ACCOUNT', 'nqmuyih-zd49383')
+USER = os.environ.get('SF_USER', 'hansyou')
+PASSWORD = os.environ.get('SF_PASSWORD', '')
+WAREHOUSE = os.environ.get('SF_WAREHOUSE', 'TEST_DATA_LAB_WH_WRITE')
+DATABASE = os.environ.get('SF_DATABASE', 'TEST_DATA_DB')
+SCHEMA = os.environ.get('SF_SCHEMA', 'DASHBOARD_DEMO')
+
+# 只取前 31 行数据（与 XBRL_METRICS_SAMPLE 一致）
 SAMPLE_ROW_LIMIT = 31
 
 def load_sample_data(limit: int = SAMPLE_ROW_LIMIT) -> list[dict]:
-    rows = []
-    with open(DATA_PATH, encoding="utf-16") as f:
-        reader = csv.DictReader(f, delimiter="\t")
-        for i, row in enumerate(reader):
-            if i >= limit:
-                break
-            rows.append(row)
+    """从 Snowflake 表 XBRL_METRICS_SAMPLE 读取前 limit 行数据。"""
+    conn = snowflake.connector.connect(
+        account=ACCOUNT,
+        user=USER,
+        password=PASSWORD,
+        warehouse=WAREHOUSE,
+        database=DATABASE,
+        schema=SCHEMA
+    )
+    cur = conn.cursor()
+    cur.execute(f"SELECT * FROM {SCHEMA}.XBRL_METRICS_SAMPLE LIMIT {limit}")
+    cols = [desc[0] for desc in cur.description]
+    rows = [dict(zip(cols, row)) for row in cur.fetchallall()]
+    cur.close()
+    conn.close()
     return rows
 
 def build_aggregates(rows: list[dict]) -> list[dict]:
     counts: dict[str, int] = {}
     totals: dict[str, float] = {}
     for row in rows:
-        item_name = row.get("項目名", "")
-        raw_value = row.get("値", "")
+        item_name = row.get("ITEM_NAME", "")
+        raw_value = row.get("METRIC_VALUE", "")
         try:
             value = float(raw_value.strip('"'))
         except (ValueError, TypeError):
@@ -70,7 +87,10 @@ def main() -> None:
     total_count = sum(a["record_count"] for a in aggregates)
     col3.metric("可求和行数", total_count)
     if aggregates:
-        chart_data = [{"ITEM_NAME": a["ITEM_NAME"], "total_metric_value": a["total_metric_value"]} for a in aggregates]
+        chart_data = [
+            {"ITEM_NAME": a["ITEM_NAME"], "total_metric_value": a["total_metric_value"]}
+            for a in aggregates
+        ]
         st.subheader("各指标的总指标值（总和）")
         st.bar_chart(chart_data, x="ITEM_NAME", y="total_metric_value")
     st.subheader("样本数据（31 行）")
@@ -90,6 +110,6 @@ def main() -> None:
 
 ## 4. 注意
 
-- CSV 编码为 UTF-16，分隔符为 Tab。
-- `METRIC_VALUE`（値）中含有引号时会被清理后转为 float；非数值行被忽略。
-- 本方案不连接 Snowflake，因此不需要账号密码等配置。
+- 数据源为 Snowflake 表 `XBRL_METRICS_SAMPLE`（`TEST_DATA_DB.DASHBOARD_DEMO` 架构）。
+- `METRIC_VALUE` 中含有引号时会被清理后转为 float；非数值行被忽略。
+- 连接参数通过环境变量提供（`SF_ACCOUNT`、`SF_USER`、`SF_PASSWORD`、`SF_WAREHOUSE`、`SF_DATABASE`、`SF_SCHEMA`），避免硬编码。
