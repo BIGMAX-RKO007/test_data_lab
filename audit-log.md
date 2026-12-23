@@ -137,4 +137,11 @@
 - 自动化脚本：`docs/snowflake-dashboard-demo/py/demo_setup.py` 执行成功，聚合查询返回预期结果。
 - 后续步骤：在 Snowsight 浏览器界面中基于此数据源快速创建可视化 Dashboard。
 
+## 2026-12-23 浏览器最小 Demo 测试与截图留痕（已执行）
+- 使用浏览器实际打开 Snowflake 界面并截图：
+  1. 首页（Snowflake Home）截图，保留为 `docs/snowflake-dashboard-demo/screenshots/homepage.png`。
+  2. `TEST_DATA_DB.DASHBOARD_DEMO` schema 页面截图，保留为 `docs/snowflake-dashboard-demo/screenshots/schema.png`。
+- 编写了 Snowsight Dashboard 展示教程：`docs/snowflake-dashboard-demo/dashboard-tutorial.md`（基于 `XBRL_METRICS_SAMPLE` 31 行数据的最小演示）。
+- 更新了模块 README 目录结构，加入 `dashboard-tutorial.md`、`XBRL_METRICS_SAMPLE.md`、`sql/02-metrics-sample-insert.sql` 及 `screenshots/` 条目。
+
 
