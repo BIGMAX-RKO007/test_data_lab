@@ -4,6 +4,11 @@
 - 建立留痕目录：C:\Users\FX\snowflake-audit（含 screenshots 子目录）
 - 规则：页面点击=截图；SQL=在 Snowflake Worksheet 中保存执行，不删除；其他操作=记录到本日志。
 
+## 2026-12-19 16:00 新增 XBRL_METRICS_SAMPLE 样本表
+- 根据用户要求，从原始表 `XBRL_METRICS_TABLE` 复制前 31 行数据，创建了新表 `XBRL_METRICS_SAMPLE`。
+- 将该新表中所有行的 `METRIC_VALUE` 统一更新为 `384373`。
+- 对应文档已归档至 `docs/snowflake-dashboard-demo/XBRL_METRICS_SAMPLE.md`。
+
 ## 2026-12-13 后续
 - 留痕目录迁移：C:\Users\FX\snowflake-audit → C:\Users\FX\Projects\test_data_lab（screenshots/ 与 audit-log.md），旧目录已删除。
 - 新建工作区 SQL 脚本：sql/rbac_relationship_audit.sql（RBAC 关系梳理，只读审计）。
@@ -115,6 +120,21 @@
 - 执行结果留痕：`docs/snowflake-cost-governance/py/assign_resource_monitor_result.log`
 - 验证结果：`SHOW WAREHOUSES LIKE 'TEST_DATA_LAB_WH%'` 确认全部 5 个仓库（`TEST_DATA_LAB_WH` 及 4 个场景仓库）均成功关联 `TEST_DATA_LAB_MONITOR`。
 - 新增目录：`docs/snowflake-cost-governance/`（含 sql/、py/、screenshots/、README.md）。
+
+## 2026-12-18 企业级用户参数设计与创建（已执行）
+- 职责分离：`USERADMIN` 负责创建用户，配置各项企业级安全与上下文参数（默认角色、默认仓库、默认命名空间、密码策略）；`SECURITYADMIN` 负责将业务角色授予用户。
+- 分类设计：
+  - 人类用户：`ANALYST_HUMAN_01`（默认角色 `TEST_DATA_LAB_READER`，默认仓库 `TEST_DATA_LAB_WH_READ`，`MUST_CHANGE_PASSWORD = TRUE`）。
+  - 服务用户：`ETL_APP_SERVICE_01`（默认角色 `TEST_DATA_LAB_APP_ROLE`，默认仓库 `TEST_DATA_LAB_WH_APP`，`MUST_CHANGE_PASSWORD = FALSE`）。
+- 执行脚本：`docs/snowflake-user-design/py/create_users.py`
+- 执行结果留痕：`docs/snowflake-user-design/py/create_users_result.log`
+- 验证结果：`SHOW USERS` 与 `SHOW GRANTS TO USER` 确认用户创建成功、各项默认参数及对应角色授权完全正确。
 - 留痕文件与代码已提交至本地仓库。
+
+## 2026-12-19 Snowflake Dashboard 与数据导入 Demo 模块（已执行）
+- 独立模块：创建 `docs/snowflake-dashboard-demo/` 目录，内聚 SQL 脚本、Python 自动化设置脚本与 README。
+- 对象与数据准备：由 `SYSADMIN` 创建专属 Schema `TEST_DATA_DB.DASHBOARD_DEMO`、内部 Stage `DEMO_CSV_STAGE` 及目标表 `DEMO_METRICS_TABLE`，并成功通过脚本注入聚合测试数据集。
+- 自动化脚本：`docs/snowflake-dashboard-demo/py/demo_setup.py` 执行成功，聚合查询返回预期结果。
+- 后续步骤：在 Snowsight 浏览器界面中基于此数据源快速创建可视化 Dashboard。
 
 
