@@ -145,9 +145,8 @@
 - 更新了模块 README 目录结构，加入 `dashboard-tutorial.md`、`XBRL_METRICS_SAMPLE.md`、`sql/02-metrics-sample-insert.sql` 及 `screenshots/` 条目。
 
 ## 2026-12-23 Streamlit XBRL 可视化方案（已执行）
-- 新增 Streamlit 应用 `streamlit_xbrl_demo.py`，基于同一批 XBRL 数据（本地 CSV 前 31 行）提供指标卡、柱状图和数据表格。
-- 新增方案文档 `docs/snowflake-dashboard-demo/streamlit-xbrl-demo.md`，对比 Streamlit 与 Snowsight Dashboard 的差异点。
+- 新增 Streamlit 可视化方案文档 `docs/snowflake-dashboard-demo/streamlit-xbrl-demo.md`，对比 Streamlit 与 Snowsight Dashboard 的差异点。
+- 方案描述了基于同一批 XBRL 数据（本地 CSV 前 31 行）的 Streamlit 可视化（指标卡、柱状图、数据表格）；代码已内联在文档中，不再单独存 `streamlit_xbrl_demo.py` 文件。
 - 数据读取：本地 CSV（UTF-16, Tab 分隔）；`METRIC_VALUE`（値）转为 float 后按 `項目名` 汇总。
-- 运行方式：`streamlit run streamlit_xbrl_demo.py`。
 
 
