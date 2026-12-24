@@ -150,4 +150,9 @@
 - 数据源统一为 Snowflake 表 `XBRL_METRICS_SAMPLE`；连接参数通过环境变量提供，避免硬编码。
 - 在 SiS 模式下，无需配置连接参数：代码会优先通过 `snowflake.snowpark.context.get_active_session()` 复用当前 active session；本地模式才回退到环境变量连接。
 
+## 2026-12-24 Streamlit 应用代码替换尝试（未完成）
+- 需求：将 Snowflake Workspace 中已运行的 Streamlit 应用（`Untitled/streamlit_app.py`，默认示例代码）替换为原型 `docs/snowflake-streamlit-demo/streamlit_app.py` 的内容，并记录过程。
+- 尝试：通过浏览器快照定位到 Workspace 文件树中的 `streamlit_app.py`，找到 Code Editor 文本框（@e182），准备用原型代码覆盖。
+- 结果：浏览器工具在 Code Editor 上受限，未能成功写入 181 行新代码；已保留原型文件在 `docs/snowflake-streamlit-demo/streamlit_app.py`。如需替换，请在 Snowflake Workspace 的 `streamlit_app.py` 编辑界面手动粘贴原型代码，或通过文件上传覆盖该文件。
+
 
