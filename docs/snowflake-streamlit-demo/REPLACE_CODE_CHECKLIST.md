@@ -11,6 +11,10 @@
 5. 在浏览器中刷新 Streamlit 页面（或重新打开 iframe），确认页面显示“月次フロー実績速报”标题及对应内容。
 6. 如需验证，可运行 `streamlit run docs/snowflake-streamlit-demo/streamlit_app.py` 在本地查看原型效果（可选）。
 
+替代方案：新建 Streamlit 项目
+- 已新建 `docs/snowflake-streamlit-demo/new_streamlit_app/`，内容为原型 `streamlit_app.py` 的副本。
+- 运行方式：`streamlit run docs/snowflake-streamlit-demo/new_streamlit_app/streamlit_app.py`。
+
 ## 记录
 
 - 2026-12-24：已尝试通过浏览器 Code Editor 批量替换代码，但工具受限，未能成功写入 181 行新代码。

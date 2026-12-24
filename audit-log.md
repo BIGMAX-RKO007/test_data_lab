@@ -159,4 +159,9 @@
 - 需求：列出将 `Untitled/streamlit_app.py` 替换为原型 `docs/snowflake-streamlit-demo/streamlit_app.py` 的完整步骤，并记录在目录 `docs/snowflake-streamlit-demo/`。
 - 新增清单文件：`docs/snowflake-streamlit-demo/REPLACE_CODE_CHECKLIST.md`（含 6 步操作说明和结果说明）。
 
+## 2026-12-24 新建 Streamlit 项目（替代方案）
+- 需求：不修改已运行 Streamlit 应用的代码，而是新建一个 Streamlit 项目，内容为原型 `docs/snowflake-streamlit-demo/streamlit_app.py`。
+- 已新建目录：`docs/snowflake-streamlit-demo/new_streamlit_app/`，包含 `streamlit_app.py`（原型副本）与 `README.md`。
+- 运行方式：`streamlit run docs/snowflake-streamlit-demo/new_streamlit_app/streamlit_app.py`。
+
 
