@@ -155,4 +155,8 @@
 - 尝试：通过浏览器快照定位到 Workspace 文件树中的 `streamlit_app.py`，找到 Code Editor 文本框（@e182），准备用原型代码覆盖。
 - 结果：浏览器工具在 Code Editor 上受限，未能成功写入 181 行新代码；已保留原型文件在 `docs/snowflake-streamlit-demo/streamlit_app.py`。如需替换，请在 Snowflake Workspace 的 `streamlit_app.py` 编辑界面手动粘贴原型代码，或通过文件上传覆盖该文件。
 
+## 2026-12-24 Streamlit 代码替换清单（已创建）
+- 需求：列出将 `Untitled/streamlit_app.py` 替换为原型 `docs/snowflake-streamlit-demo/streamlit_app.py` 的完整步骤，并记录在目录 `docs/snowflake-streamlit-demo/`。
+- 新增清单文件：`docs/snowflake-streamlit-demo/REPLACE_CODE_CHECKLIST.md`（含 6 步操作说明和结果说明）。
+
 
