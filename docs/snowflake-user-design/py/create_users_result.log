@@ -1,0 +1,40 @@
+=== Snowflake 用户创建与授权执行日志 ===
+
+SQL: USE ROLE USERADMIN;
+Result: [('Statement executed successfully.',)]
+SQL: CREATE USER IF NOT EXISTS ANALYST_HUMAN_01
+          PASSWORD = 'SecureHumanPassword2026!'
+          LOGIN_NAME = 'ANALYST_HUMAN_01'
+          DISPLAY_NAME = 'Analyst Human User 01'
+          EMAIL = 'fx369246926@gmail.com'
+          DEFAULT_ROLE = TEST_DATA_LAB_READER
+          DEFAULT_WAREHOUSE = TEST_DATA_LAB_WH_READ
+          DEFAULT_NAMESPACE = TEST_DATA_DB.LAB
+          MUST_CHANGE_PASSWORD = TRUE
+          COMMENT = '人类用户：用于分析师交互式登录，默认只读角色与只读仓库';
+Result: [('User ANALYST_HUMAN_01 successfully created.',)]
+SQL: CREATE USER IF NOT EXISTS ETL_APP_SERVICE_01
+          PASSWORD = 'SecureServicePassword2026!'
+          LOGIN_NAME = 'ETL_APP_SERVICE_01'
+          DISPLAY_NAME = 'ETL App Service User 01'
+          EMAIL = 'fx369246926+etl@gmail.com'
+          DEFAULT_ROLE = TEST_DATA_LAB_APP_ROLE
+          DEFAULT_WAREHOUSE = TEST_DATA_LAB_WH_APP
+          DEFAULT_NAMESPACE = TEST_DATA_DB.LAB
+          MUST_CHANGE_PASSWORD = FALSE
+          COMMENT = '服务用户：用于自动化 ETL/API 访问，绑定应用预留仓库与服务角色';
+Result: [('User ETL_APP_SERVICE_01 successfully created.',)]
+SQL: SHOW USERS LIKE '%ANALYST_HUMAN_01%';
+Result: [('ANALYST_HUMAN_01', datetime.datetime(2026, 12, 18, 3, 34, 27, 584000, tzinfo=<DstTzInfo 'America/Los_Angeles' PST-1 day, 16:00:00 STD>), 'ANALYST_HUMAN_01', 'Analyst Human User 01', None, None, 'fx369246926@gmail.com', None, None, '人类用户：用于分析师交互式登录，默认只读角色与只读仓库', 'false', 'true', 'false', 'TEST_DATA_LAB_WH_READ', 'TEST_DATA_DB.LAB', 'TEST_DATA_LAB_READER', '["ALL"]', 'false', None, None, 'USERADMIN', None, None, None, 'true', 'false', 'PERSON', 'false', 'false', 'false', '[ALL]', 'false')]
+SQL: SHOW USERS LIKE '%ETL_APP_SERVICE_01%';
+Result: [('ETL_APP_SERVICE_01', datetime.datetime(2026, 12, 18, 3, 34, 28, 86000, tzinfo=<DstTzInfo 'America/Los_Angeles' PST-1 day, 16:00:00 STD>), 'ETL_APP_SERVICE_01', 'ETL App Service User 01', None, None, 'fx369246926+etl@gmail.com', None, None, '服务用户：用于自动化 ETL/API 访问，绑定应用预留仓库与服务角色', 'false', 'false', 'false', 'TEST_DATA_LAB_WH_APP', 'TEST_DATA_DB.LAB', 'TEST_DATA_LAB_APP_ROLE', '["ALL"]', 'false', None, None, 'USERADMIN', None, None, None, 'true', 'false', 'PERSON', 'false', 'false', 'false', '[ALL]', 'false')]
+SQL: USE ROLE SECURITYADMIN;
+Result: [('Statement executed successfully.',)]
+SQL: GRANT ROLE TEST_DATA_LAB_READER TO USER ANALYST_HUMAN_01;
+Result: [('Statement executed successfully.',)]
+SQL: GRANT ROLE TEST_DATA_LAB_APP_ROLE TO USER ETL_APP_SERVICE_01;
+Result: [('Statement executed successfully.',)]
+SQL: SHOW GRANTS TO USER ANALYST_HUMAN_01;
+Result: [(datetime.datetime(2026, 12, 18, 3, 34, 28, 948000, tzinfo=<DstTzInfo 'America/Los_Angeles' PST-1 day, 16:00:00 STD>), 'USAGE', 'ROLE', 'TEST_DATA_LAB_READER', 'TEST_DATA_LAB_READER', 'USER', 'ANALYST_HUMAN_01', 'false', 'USERADMIN', None)]
+SQL: SHOW GRANTS TO USER ETL_APP_SERVICE_01;
+Result: [(datetime.datetime(2026, 12, 18, 3, 34, 29, 28000, tzinfo=<DstTzInfo 'America/Los_Angeles' PST-1 day, 16:00:00 STD>), 'USAGE', 'ROLE', 'TEST_DATA_LAB_APP_ROLE', 'TEST_DATA_LAB_APP_ROLE', 'USER', 'ETL_APP_SERVICE_01', 'false', 'USERADMIN', None)]

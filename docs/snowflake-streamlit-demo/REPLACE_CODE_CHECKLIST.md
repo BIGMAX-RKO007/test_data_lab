@@ -20,3 +20,10 @@
 - 2026-12-24：已尝试通过浏览器 Code Editor 批量替换代码，但工具受限，未能成功写入 181 行新代码。
 - 当前状态：Workspace 中的 `streamlit_app.py` 仍为 Snowflake 默认示例代码；原型文件保留在 `docs/snowflake-streamlit-demo/streamlit_app.py`。
 - 如需按清单操作，请在 Snowflake Workspace 的 `streamlit_app.py` 编辑界面手动粘贴原型代码。
+
+## 参考文件记录
+
+- 参考 PPTX：`C:\Users\FX\Downloads\【DMP】BIデモ_説明資料（フロー実績）.pptx`（595269 字节），原型画面结构、示例数据及交互设计的参考来源。
+- 参考 XLSX：`C:\Users\FX\Downloads\【DMP】BIデモ_項目一覧（フロー実績）.xlsx`（24417 字节），原型所有表头、列映射、指标定义的参考来源。
+- 两份参考文件已复制至项目目录：`docs/snowflake-streamlit-demo/【DMP】BIデモ_説明資料（フロー実績）.pptx` 与 `docs/snowflake-streamlit-demo/【DMP】BIデモ_項目一覧（フロー実績）.xlsx`。
+- 参考文件信息已同步至设计文档 `STREAMLIT_PROTOTYPE_DESIGN.md` 第 2 章。

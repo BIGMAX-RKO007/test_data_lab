@@ -164,4 +164,16 @@
 - 已新建目录：`docs/snowflake-streamlit-demo/new_streamlit_app/`，包含 `streamlit_app.py`（原型副本）与 `README.md`。
 - 运行方式：`streamlit run docs/snowflake-streamlit-demo/new_streamlit_app/streamlit_app.py`。
 
+## 2026-12-25 参考文件记录与设计文档准确性修正
+- 已将两份参考文件复制至 `docs/snowflake-streamlit-demo/`：
+  - `【DMP】BIデモ_説明資料（フロー実績）.pptx`（595269 字节，源自 `C:\Users\FX\Downloads\`）
+  - `【DMP】BIデモ_項目一覧（フロー実績）.xlsx`（24417 字节，源自 `C:\Users\FX\Downloads\`）
+- 已更新 `STREAMLIT_PROTOTYPE_DESIGN.md`：
+  - 新增第 2 章“参考文件”，记录 PPTX 与 XLSX 的来源、内容摘要、原型与参考文件的对应关系。
+  - 修正第 3.2 节：删除不存在的 CSS 类名 `st-key-hdr`、`st-key-more_`、`st-key-deal_`、`st-key-pager`、`.big`、`.cell`；实际仅存在 `.bar`、`.title`、`.wrap`、`table.flow` 等。
+  - 修正第 5.4 节 `cells(s)`：按实际代码列出 13 列的精确映射与公式。
+  - 修正第 5.5 节 `table_html`：“其他”行实际为 `["-"]*7 + [dec(other)] + ["-"]*5`（仅第 8 列即現価法収益 前月迄累計 実績位置填值），而非“j 和 jp 显示 other 的差值”。
+  - 调整第 7.3 节：大口案件在主列（左侧，7/10 宽度）下方，侧边栏在右侧（3/10 宽度）。
+- `REPLACE_CODE_CHECKLIST.md` 新增“参考文件记录”章节，记录两份参考文件的源路径、字节数、目标路径及已同步至设计文档。
+
 
